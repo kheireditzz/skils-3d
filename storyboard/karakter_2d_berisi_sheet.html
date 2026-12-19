@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SKILS 3D — Standar Karakter 2D Berisi &amp; Properti Realistis</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1620px;
+    background: #10151E;
+    color: #F5F7FB;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    padding: 28px 32px 32px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid rgba(255,255,255,0.12);
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+  }
+  .title { font-size: 30px; font-weight: 900; letter-spacing: 0.015em; }
+  .title span { color: #FFBE3D; }
+  .desc { font-size: 13px; color: #A0AABF; margin-top: 4px; font-weight: 600; max-width: 900px; }
+  .pills { display: flex; gap: 8px; flex-shrink: 0; }
+  .pill {
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .pill.gold { background: #FFBE3D; color: #171A20; border-color: transparent; }
+  canvas {
+    display: block;
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  #char-canvas { margin-bottom: 20px; }
+  .foot {
+    margin-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #8F99AE;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <div class="title">KARAKTER 2D <span>GEMUK &amp; BERISI</span> · SESUAI PROFESI</div>
+      <div class="desc">Anatomi Lengkap (Muka Chubby, Badan Pear-Belly Bervolume, Lengan/Tangan Berisi &amp; Jempol, Kaki/Sepatu Tebal) + Benda Realistis &amp; 4 Mood Suasana</div>
+    </div>
+    <div class="pills">
+      <div class="pill gold">6 PROFESI INDONESIA</div>
+      <div class="pill">ZERO STIK KAWAT</div>
+      <div class="pill">ESPRESSO OUTLINE #261B17</div>
+      <div class="pill">READY FOR THREE.JS</div>
+    </div>
+  </div>
+
+  <canvas id="char-canvas" width="1556" height="580"></canvas>
+  <canvas id="prop-canvas" width="1556" height="390"></canvas>
+
+  <div class="foot">
+    <div>Spesifikasi lengkap: KARAKTER_2D_BERISI_DAN_DUNIA_REALISTIS.md · Proyek SKILS 3D</div>
+    <div>Prinsip: Karakter 2D Berisi &amp; Tajam · Benda &amp; Arsitektur 3D Realistis · Contact AO Shadow Wajib</div>
+  </div>
+
+<script>
+const INK = '#261B17';
+
+function mixHex(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const r = Math.round(((pa >> 16) & 255) * (1 - t) + ((pb >> 16) & 255) * t);
+  const g = Math.round(((pa >> 8) & 255) * (1 - t) + ((pb >> 8) & 255) * t);
+  const bl = Math.round((pa & 255) * (1 - t) + (pb & 255) * t);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1)}`;
+}
+
+// ===== PLUMP ROUNDED ARM + SOFT HAND WITH THUMB (ZERO SKINNY STICKS!) =====
+function drawPlumpArm(ctx, sx, sy, ex, ey, sleeveCol, skinCol, side = 1, bend = 0.25) {
+  const mx = (sx + ex) / 2 + side * 24 * bend;
+  const my = (sy + ey) / 2 + 12;
+  const ang = Math.atan2(ey - my, ex - mx);
+
+  // Outer thick espresso silhouette along arm capsule
+  const drawPath = (w) => {
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(mx, my, ex, ey);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = w;
+    ctx.stroke();
+  };
+
+  ctx.strokeStyle = INK;
+  drawPath(36);
+  // Inner arm fill (skin forearm)
+  ctx.strokeStyle = skinCol;
+  drawPath(24);
+
+  // Soft shading stroke on inner-bottom edge of arm
+  ctx.strokeStyle = mixHex(skinCol, '#6C4A33', 0.22);
+  ctx.beginPath();
+  ctx.moveTo(sx, sy + 5);
+  ctx.quadraticCurveTo(mx, my + 5, ex, ey + 4);
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  // Puffy short sleeve covering upper arm
+  const t = 0.44;
+  const slx = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * mx + t * t * ex;
+  const sly = (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * my + t * t * ey;
+  ctx.strokeStyle = INK;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(slx, sly); ctx.lineWidth = 42; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.strokeStyle = sleeveCol;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(slx, sly); ctx.lineWidth = 30; ctx.stroke();
+
+  // Plump rounded mitten hand with subtle thumb!
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.rotate(ang);
+  ctx.fillStyle = skinCol;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(6, 0, 16, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Thumb curve
+  ctx.beginPath();
+  ctx.ellipse(2, side * -12, 8, 5.5, side * -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Tiny knuckle highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.38)';
+  ctx.beginPath();
+  ctx.ellipse(9, -4, 5, 2.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ===== PLUMP LEG + CHUNKY SHOE WITH SOLE & HIGHLIGHT =====
+function drawPlumpLeg(ctx, lx, hipY, footY, pantsCol, shoeCol, soleCol = '#EDEAE2', side = 1) {
+  const dx = side * 4;
+  // Tapered plump trouser shape
+  ctx.beginPath();
+  ctx.moveTo(lx - 19, hipY);
+  ctx.quadraticCurveTo(lx - 21 + dx * 0.4, (hipY + footY) / 2, lx - 14 + dx, footY - 12);
+  ctx.lineTo(lx + 14 + dx, footY - 12);
+  ctx.quadraticCurveTo(lx + 21 + dx * 0.4, (hipY + footY) / 2, lx + 19, hipY);
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(lx - 20, hipY, lx + 20, hipY);
+  grad.addColorStop(0, mixHex(pantsCol, '#FFFFFF', 0.14));
+  grad.addColorStop(0.65, pantsCol);
+  grad.addColorStop(1, mixHex(pantsCol, '#000000', 0.25));
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Chunky shoe / boot / loafer
+  const sx = lx + dx + side * 6;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(sx - 20, footY - 4);
+  ctx.quadraticCurveTo(sx - 18, footY - 22, sx + 2, footY - 20);
+  ctx.quadraticCurveTo(sx + 26, footY - 19, sx + 28, footY - 4);
+  ctx.lineTo(sx + 28, footY + 4);
+  ctx.lineTo(sx - 20, footY + 4);
+  ctx.closePath();
+  const sGrad = ctx.createLinearGradient(sx, footY - 20, sx, footY + 4);
+  sGrad.addColorStop(0, mixHex(shoeCol, '#FFFFFF', 0.22));
+  sGrad.addColorStop(0.7, shoeCol);
+  sGrad.addColorStop(1, mixHex(shoeCol, '#000000', 0.25));
+  ctx.fillStyle = sGrad;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5.5;
+  ctx.stroke();
+
+  // Thick shoe sole strip
+  ctx.fillStyle = soleCol;
+  ctx.beginPath();
+  ctx.roundRect(sx - 21, footY - 2, 50, 9, 4);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Glossy toe specular highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.42)';
+  ctx.beginPath();
+  ctx.ellipse(sx + 10, footY - 12, 8, 3.2, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ===== PLUMP FULL-BODY 2D CHARACTER RENDERER =====
+function drawPlumpChar(ctx, cfg, cx, footY, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, footY);
+  ctx.scale(scale, scale);
+
+  const skin = cfg.skin || '#F4DFC6';
+  const pants = cfg.pants || '#2E3645';
+  const shoe = cfg.shoe || '#382B24';
+  const hair = cfg.hair || '#2B1F1A';
+  const bellyY = -205;
+  const headY = -362;
+
+  // Ground Contact AO shadow blob (anchors character firmly!)
+  const ao = ctx.createRadialGradient(0, 4, 8, 0, 4, 92);
+  ao.addColorStop(0, 'rgba(0,0,0,0.34)');
+  ao.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = ao;
+  ctx.beginPath(); ctx.ellipse(0, 6, 92, 18, 0, 0, Math.PI * 2); ctx.fill();
+
+  // 1. Plump Legs + Chunky Shoes
+  drawPlumpLeg(ctx, -34, -135, 0, pants, shoe, cfg.sole || '#ECE8DF', -1);
+  drawPlumpLeg(ctx, 34, -135, 0, pants, shoe, cfg.sole || '#ECE8DF', 1);
+
+  // 2. Back arm (left)
+  drawPlumpArm(ctx, -78, -264, cfg.lHand?.[0] ?? -108, cfg.lHand?.[1] ?? -175, cfg.sleeve || cfg.top, skin, -1, cfg.lBend ?? 0.6);
+
+  // 3. Plump Pear-Belly Torso (rounded shoulders, soft fuller belly, subtle 3D volume shading!)
+  const drawBody = () => {
+    ctx.beginPath();
+    ctx.moveTo(-66, -290);
+    ctx.bezierCurveTo(-92, -265, -104, -172, -84, -124);
+    ctx.quadraticCurveTo(0, -96, 84, -124);
+    ctx.bezierCurveTo(104, -172, 92, -265, 66, -290);
+    ctx.quadraticCurveTo(0, -310, -66, -290);
+    ctx.closePath();
+  };
+
+  // Clipped interior outfit fill + pattern
+  ctx.save();
+  drawBody();
+  ctx.clip();
+  ctx.fillStyle = cfg.top;
+  ctx.fillRect(-120, -320, 240, 240);
+  if (cfg.drawOutfit) cfg.drawOutfit(ctx);
+
+  // Soft 3D volume shading across plump belly (gives "berisi" look!)
+  const vGrad = ctx.createRadialGradient(-34, -246, 16, 0, -195, 138);
+  vGrad.addColorStop(0, 'rgba(255,255,255,0.20)');
+  vGrad.addColorStop(0.55, 'rgba(255,255,255,0)');
+  vGrad.addColorStop(1, 'rgba(18,12,10,0.28)');
+  ctx.fillStyle = vGrad;
+  ctx.fillRect(-120, -320, 240, 240);
+  ctx.restore();
+
+  // Thick crisp espresso outline (slightly heavier at bottom)
+  drawBody();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 9.5;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Optional lanyard ID badge
+  if (cfg.idLabel) {
+    ctx.strokeStyle = cfg.lanyardCol || '#258DA1';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(-30, -292); ctx.lineTo(0, -230); ctx.lineTo(30, -292); ctx.stroke();
+    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.roundRect(-24, -232, 48, 56, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = cfg.lanyardCol || '#258DA1';
+    ctx.fillRect(-22, -230, 44, 12);
+    ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, -206, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(cfg.idLabel, 0, -184);
+  }
+
+  // 4. Right arm (in front holding prop!)
+  drawPlumpArm(ctx, 78, -264, cfg.rHand?.[0] ?? 108, cfg.rHand?.[1] ?? -182, cfg.sleeve || cfg.top, skin, 1, cfg.rBend ?? 0.5);
+  if (cfg.drawProp) cfg.drawProp(ctx);
+
+  // 5. Chubby Rounded Head (wider than tall, soft cheek highlight, thick espresso outline!)
+  const drawHead = () => {
+    ctx.beginPath();
+    ctx.ellipse(0, headY, 96, 84, 0, 0, Math.PI * 2);
+  };
+
+  // Hair/Hijab back layer
+  if (cfg.hijab) {
+    ctx.fillStyle = cfg.hijab;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.ellipse(0, headY + 12, 114, 112, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
+
+  ctx.save();
+  drawHead();
+  ctx.clip();
+  const hGrad = ctx.createRadialGradient(-28, headY - 26, 12, 0, headY + 8, 116);
+  hGrad.addColorStop(0, mixHex(skin, '#FFFFFF', 0.25));
+  hGrad.addColorStop(0.66, skin);
+  hGrad.addColorStop(1, mixHex(skin, '#8C6245', 0.24));
+  ctx.fillStyle = hGrad;
+  ctx.fillRect(-110, headY - 100, 220, 200);
+
+  // Soft warm plump cheek ovals (tiny natural life!)
+  ctx.fillStyle = 'rgba(232, 120, 102, 0.16)';
+  ctx.beginPath(); ctx.ellipse(-56, headY + 18, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(56, headY + 18, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Neat hair crown cleanly ABOVE eyebrows
+  if (!cfg.hijab && cfg.hairType !== 'none') {
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.ellipse(0, headY - 72, 104, 48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-98, headY - 62, 16, 48);
+    ctx.fillRect(82, headY - 62, 16, 48);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-40, headY - 66); ctx.quadraticCurveTo(0, headY - 76, 40, headY - 66); ctx.stroke();
+  }
+  ctx.restore();
+
+  drawHead();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  // Headwear (always sits cleanly ON crown — brows 100% visible!)
+  if (cfg.hat === 'peci') {
+    ctx.fillStyle = '#241F21'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(-78, headY - 110, 156, 44, [16, 16, 6, 6]);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(-58, headY - 102, 116, 7);
+  } else if (cfg.hat === 'helmet_yellow' || cfg.hat === 'helmet_white') {
+    const hc = cfg.hat === 'helmet_yellow' ? '#F6C028' : '#F3F5F8';
+    ctx.fillStyle = hc; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, headY - 60, 88, Math.PI, Math.PI * 2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Ridge crest + brim
+    ctx.fillStyle = mixHex(hc, '#FFFFFF', 0.3);
+    ctx.fillRect(-10, headY - 146, 20, 86);
+    ctx.fillStyle = mixHex(hc, '#000000', 0.12);
+    ctx.beginPath(); ctx.roundRect(-104, headY - 66, 208, 16, 8); ctx.fill(); ctx.stroke();
+  } else if (cfg.hat === 'cap_red') {
+    ctx.fillStyle = '#D94035'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, headY - 60, 86, Math.PI, Math.PI * 2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Curved brim pointing forward-right
+    ctx.fillStyle = '#B83028';
+    ctx.beginPath();
+    ctx.ellipse(26, headY - 58, 80, 16, -0.05, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
+
+  // Facial Expressions (Brows always crisp & visible!)
+  ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineCap = 'round';
+  const eyeY = headY - 4;
+  const mouthY = headY + 34;
+
+  // Eyes
+  if (cfg.expr === 'happy') {
+    ctx.lineWidth = 6.5;
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(s * 34, eyeY + 4, 12, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    }
+  } else if (cfg.expr === 'smirk') {
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.ellipse(s * 34, eyeY + 3, 9, 8, 0, 0, Math.PI); ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(s * 34 - 14, eyeY - 1); ctx.lineTo(s * 34 + 14, eyeY - 1); ctx.stroke();
+    }
+  } else {
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.ellipse(s * 34, eyeY, 9, 12.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(s * 34 - 2.5, eyeY - 4, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = INK;
+    }
+  }
+
+  // Arched expressive brows (ALWAYS visible!)
+  ctx.lineWidth = 6.5;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 34 - 15, eyeY - 26);
+    ctx.quadraticCurveTo(s * 34, eyeY - 36, s * 34 + 15, eyeY - 26);
+    ctx.stroke();
+  }
+
+  // Round glasses optional
+  if (cfg.glasses) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 4;
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(s * 34, eyeY, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(-13, eyeY); ctx.lineTo(13, eyeY); ctx.stroke();
+  }
+
+  // Mustache optional (sits cleanly above mouth)
+  if (cfg.mustache) {
+    ctx.fillStyle = '#251B16';
+    ctx.beginPath();
+    ctx.moveTo(0, mouthY - 18);
+    ctx.quadraticCurveTo(-22, mouthY - 28, -36, mouthY - 8);
+    ctx.quadraticCurveTo(-18, mouthY - 10, 0, mouthY - 13);
+    ctx.quadraticCurveTo(18, mouthY - 10, 36, mouthY - 8);
+    ctx.quadraticCurveTo(22, mouthY - 28, 0, mouthY - 18);
+    ctx.fill();
+  }
+
+  // Mouth
+  if (cfg.expr === 'grin' || cfg.expr === 'happy') {
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.moveTo(-36, mouthY - 6);
+    ctx.lineTo(36, mouthY - 6);
+    ctx.quadraticCurveTo(32, mouthY + 24, 0, mouthY + 24);
+    ctx.quadraticCurveTo(-32, mouthY + 24, -36, mouthY - 6);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(-28, mouthY - 3, 56, 12);
+  } else if (cfg.expr === 'smirk') {
+    ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(-14, mouthY + 2); ctx.quadraticCurveTo(6, mouthY + 8, 20, mouthY - 4); ctx.stroke();
+  } else {
+    ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.arc(0, mouthY - 8, 20, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// ===== RENDER TOP 6-PROFESSION CHARACTER SHOWCASE =====
+const cc = document.getElementById('char-canvas').getContext('2d');
+const bg = cc.createLinearGradient(0, 0, 1556, 580);
+bg.addColorStop(0, '#F5EFE2');
+bg.addColorStop(0.55, '#ECE3CF');
+bg.addColorStop(1, '#E2D4B8');
+cc.fillStyle = bg;
+cc.fillRect(0, 0, 1556, 580);
+
+// Warm subtle studio floor
+const floor = cc.createLinearGradient(0, 440, 0, 580);
+floor.addColorStop(0, '#D4C3A3');
+floor.addColorStop(1, '#BBA582');
+cc.fillStyle = floor;
+cc.fillRect(0, 448, 1556, 132);
+cc.fillStyle = 'rgba(0,0,0,0.08)';
+cc.fillRect(0, 446, 1556, 3);
+
+// Section Label
+cc.fillStyle = '#6E553A';
+cc.font = '900 13px sans-serif';
+cc.textAlign = 'left';
+cc.fillText('CONTOH 6 KARAKTER 2D GEMUK & BERISI — PAKAIAN AKURAT SESUAI PROFESI (SCALE SAMA, PROPORSI RAPI)', 28, 30);
+
+const PROFS = [
+  {
+    name: 'PAK RT / KETUA ARISAN',
+    sub: 'Batik Kawung · Peci · Pantofel',
+    cfg: {
+      top: '#5C1E22', pants: '#272930', shoe: '#4B2D1E', hat: 'peci', mustache: true,
+      idLabel: 'RT 04', lanyardCol: '#C97B27', expr: 'grin',
+      rHand: [104, -196],
+      drawOutfit(g) {
+        for (let gy = -300; gy < -100; gy += 36) {
+          for (let gx = -100; gx < 100; gx += 36) {
+            g.fillStyle = '#E4B54A';
+            for (let k = 0; k < 4; k++) {
+              const a = k * Math.PI / 2 + Math.PI / 4;
+              g.beginPath(); g.ellipse(gx + Math.cos(a) * 9, gy + Math.sin(a) * 9, 7, 4, a, 0, Math.PI * 2); g.fill();
+            }
+          }
+        }
+      },
+      drawProp(g) {
+        g.save(); g.translate(114, -206); g.rotate(-0.18);
+        g.fillStyle = '#E8BE5A'; g.strokeStyle = INK; g.lineWidth = 4;
+        g.fillRect(-18, -26, 46, 32); g.strokeRect(-18, -26, 46, 32);
+        g.fillStyle = '#7A4F14'; g.font = '900 9px sans-serif'; g.textAlign = 'center'; g.fillText('KAS', 5, -7);
+        g.restore();
+      },
+    },
+  },
+  {
+    name: 'PETUGAS BPN / SURVEYOR',
+    sub: 'Rompi Reflektif · Helm · Boots',
+    cfg: {
+      top: '#4E5D6D', sleeve: '#4E5D6D', pants: '#2E3440', shoe: '#5A3A24', sole: '#25201D',
+      hat: 'helmet_yellow', idLabel: 'BPN', lanyardCol: '#E66E24', expr: 'smirk',
+      rHand: [106, -210],
+      drawOutfit(g) {
+        g.fillStyle = '#EC6E22'; g.fillRect(-74, -300, 148, 210);
+        g.fillStyle = '#EDF3F6'; g.fillRect(-85, -214, 170, 14); g.fillRect(-85, -178, 170, 14);
+        g.fillStyle = '#4E5D6D'; g.fillRect(-12, -300, 24, 190);
+      },
+      drawProp(g) {
+        g.strokeStyle = '#EBB61F'; g.lineWidth = 9;
+        g.beginPath(); g.moveTo(112, 0); g.lineTo(112, -370); g.stroke();
+        g.fillStyle = '#F3F6FA'; g.strokeStyle = INK; g.lineWidth = 4;
+        g.beginPath(); g.ellipse(112, -378, 22, 11, 0, 0, Math.PI * 2); g.fill(); ctxStroke(g);
+      },
+    },
+  },
+  {
+    name: 'BARISTA / KASIR WARUNG',
+    sub: 'Apron Kanvas · Topi · Sneakers',
+    cfg: {
+      top: '#F4F1EA', sleeve: '#F4F1EA', pants: '#3A4A5E', shoe: '#2E5EA8', sole: '#FFFFFF',
+      hat: 'cap_red', idLabel: 'KASIR', lanyardCol: '#D94338', expr: 'happy',
+      rHand: [108, -206],
+      drawOutfit(g) {
+        g.fillStyle = '#7C5132'; g.fillRect(-66, -245, 132, 150);
+        g.fillRect(-46, -295, 14, 56); g.fillRect(32, -295, 14, 56);
+        g.strokeStyle = '#4B2F1B'; g.lineWidth = 3; g.strokeRect(-26, -192, 52, 34);
+      },
+      drawProp(g) {
+        // Iced Kopi Susu with green straw
+        g.save(); g.translate(114, -214);
+        g.fillStyle = '#D9B896'; g.strokeStyle = INK; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(-14, -26); g.lineTo(14, -26); g.lineTo(11, 14); g.lineTo(-11, 14); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#7C4B27'; g.fillRect(-12, -16, 24, 14);
+        g.strokeStyle = '#27A844'; g.lineWidth = 4.5;
+        g.beginPath(); g.moveTo(2, -18); g.lineTo(9, -42); g.stroke();
+        g.restore();
+      },
+    },
+  },
+  {
+    name: 'BENDAHARA / KANTOR',
+    sub: 'Hijab Rapi · Blazer · Buku Kas',
+    cfg: {
+      top: '#D4A135', sleeve: '#D4A135', pants: '#353C48', shoe: '#473026', sole: '#1E1A18',
+      hijab: '#6A536C', glasses: true, expr: 'smile',
+      rHand: [102, -194],
+      drawOutfit(g) {
+        g.fillStyle = '#F7F2E8'; g.fillRect(-28, -300, 56, 200);
+        g.strokeStyle = '#8F6B1E'; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(-28, -295); g.lineTo(-12, -180); g.moveTo(28, -295); g.lineTo(12, -180); g.stroke();
+      },
+      drawProp(g) {
+        g.save(); g.translate(106, -198); g.rotate(0.14);
+        g.fillStyle = '#235A9B'; g.strokeStyle = INK; g.lineWidth = 4;
+        g.fillRect(-16, -28, 34, 48); g.strokeRect(-16, -28, 34, 48);
+        g.fillStyle = '#FFDE73'; g.fillRect(-10, -16, 22, 6);
+        g.restore();
+      },
+    },
+  },
+  {
+    name: 'MANDOR / OPERATOR',
+    sub: 'Flanel Kotak · Helm Putih · HT',
+    cfg: {
+      top: '#8A2D24', sleeve: '#8A2D24', pants: '#3B424D', shoe: '#2E2B2A', sole: '#1A1818',
+      hat: 'helmet_white', mustache: true, expr: 'smirk',
+      rHand: [106, -214],
+      drawOutfit(g) {
+        g.fillStyle = 'rgba(32,14,12,0.55)';
+        for (let x = -96; x < 96; x += 28) g.fillRect(x, -300, 9, 200);
+        for (let y = -290; y < -100; y += 28) g.fillRect(-100, y, 200, 9);
+        g.fillStyle = '#EFECE5'; g.fillRect(-20, -300, 40, 200);
+      },
+      drawProp(g) {
+        g.save(); g.translate(109, -220);
+        g.fillStyle = '#282E36'; g.strokeStyle = INK; g.lineWidth = 4;
+        g.beginPath(); g.roundRect(-12, -20, 24, 40, 4); g.fill(); g.stroke();
+        g.fillStyle = '#FF9F2E'; g.fillRect(-6, -12, 12, 8);
+        g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(6, -20); g.lineTo(6, -42); g.stroke();
+        g.restore();
+      },
+    },
+  },
+  {
+    name: 'PEDAGANG BAKSO',
+    sub: 'Polo · Celemek · Handuk Bahu',
+    cfg: {
+      top: '#2C865A', sleeve: '#2C865A', pants: '#383F4B', shoe: '#3B3F46', sole: '#D9D5CC',
+      expr: 'grin', rHand: [110, -206],
+      drawOutfit(g) {
+        g.fillStyle = '#1D3E6B'; g.fillRect(-72, -238, 144, 140);
+        // White towel draped cleanly on shoulder
+        g.fillStyle = '#FAF8F4'; g.strokeStyle = INK; g.lineWidth = 4;
+        g.beginPath(); g.roundRect(-78, -296, 30, 74, 8); g.fill(); g.stroke();
+      },
+      drawProp(g) {
+        g.save(); g.translate(114, -208);
+        // Bowl
+        g.fillStyle = '#FFFFFF'; g.strokeStyle = INK; g.lineWidth = 4;
+        g.beginPath(); g.arc(0, -4, 24, 0, Math.PI); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#E8BE7A'; g.beginPath(); g.ellipse(0, -4, 22, 6, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#9D7B5A';
+        for (const bx of [-9, 1, 10]) { g.beginPath(); g.arc(bx, -7, 5, 0, Math.PI * 2); g.fill(); }
+        // Steam curls
+        g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3;
+        for (const sx of [-8, 4]) { g.beginPath(); g.moveTo(sx, -18); g.quadraticCurveTo(sx - 5, -30, sx + 2, -40); g.stroke(); }
+        g.restore();
+      },
+    },
+  },
+];
+
+function ctxStroke(g) { g.stroke(); }
+
+PROFS.forEach((p, i) => {
+  const x = 140 + i * 255;
+  drawPlumpChar(cc, p.cfg, x, 468, 0.78);
+  cc.fillStyle = '#241B17';
+  cc.font = '900 13px sans-serif';
+  cc.textAlign = 'center';
+  cc.fillText(p.name, x, 514);
+  cc.fillStyle = '#6A533D';
+  cc.font = '700 11.5px sans-serif';
+  cc.fillText(p.sub, x, 534);
+});
+
+// ===== RENDER BOTTOM PROPS REALISTIS + 4 SUASANA SHOWCASE =====
+const pc = document.getElementById('prop-canvas').getContext('2d');
+pc.fillStyle = '#19202C';
+pc.fillRect(0, 0, 1556, 390);
+
+pc.fillStyle = '#FFBE3D';
+pc.font = '900 13px sans-serif';
+pc.textAlign = 'left';
+pc.fillText('BENDA / PROPS REALISTIS (3D DETAIL) & 4 SUASANA PENCAHAYAAN SINEMATIK', 28, 30);
+
+// 4 Prop Cards
+const drawBox = (x, y, w, h, title, sub, fn) => {
+  pc.fillStyle = '#222B3A';
+  pc.strokeStyle = 'rgba(255,255,255,0.12)';
+  pc.lineWidth = 1.5;
+  pc.beginPath(); pc.roundRect(x, y, w, h, 14); pc.fill(); pc.stroke();
+  fn(x, y, w, h);
+  pc.fillStyle = '#F3F6FA'; pc.font = '900 13px sans-serif'; pc.textAlign = 'center';
+  pc.fillText(title, x + w / 2, y + h - 30);
+  pc.fillStyle = '#9BA6BC'; pc.font = '600 11px sans-serif';
+  pc.fillText(sub, x + w / 2, y + h - 13);
+};
+
+// Prop 1: Glass Jar + Cash Rp100K
+drawBox(28, 48, 224, 310, 'TOPLES KAS & RUPIAH', 'Kaca Transparan · Specular Rim', (x, y, w) => {
+  const cx = x + w / 2, cy = y + 175;
+  const g = pc.createLinearGradient(cx - 56, 0, cx + 56, 0);
+  g.addColorStop(0, 'rgba(215,238,255,0.52)'); g.addColorStop(0.3, 'rgba(255,255,255,0.8)');
+  g.addColorStop(0.7, 'rgba(180,210,235,0.38)'); g.addColorStop(1, 'rgba(235,248,255,0.65)');
+  pc.fillStyle = g; pc.strokeStyle = '#1E242E'; pc.lineWidth = 4;
+  pc.beginPath(); pc.roundRect(cx - 54, cy - 86, 108, 134, 18); pc.fill(); pc.stroke();
+  // Notes inside
+  pc.fillStyle = '#D94348'; pc.fillRect(cx - 38, cy - 28, 44, 62);
+  pc.fillStyle = '#E8E4DA'; pc.fillRect(cx + 2, cy - 18, 34, 52);
+  // Label
+  pc.fillStyle = '#FFFDF7'; pc.fillRect(cx - 46, cy - 36, 92, 34);
+  pc.fillStyle = '#C93028'; pc.font = '900 9.5px sans-serif'; pc.textAlign = 'center';
+  pc.fillText('ARISAN KANTOR', cx, cy - 15);
+  // Red lid
+  pc.fillStyle = '#D93B2B';
+  pc.beginPath(); pc.roundRect(cx - 58, cy - 110, 116, 30, 10); pc.fill(); pc.stroke();
+  pc.fillStyle = 'rgba(255,255,255,0.35)'; pc.fillRect(cx - 44, cy - 104, 88, 6);
+});
+
+// Prop 2: Layered Iced Coffee Cup
+drawBox(270, 48, 224, 310, 'ES KOPI SUSU KANTIN', 'Gradasi Layer · Sedotan Hijau', (x, y, w) => {
+  const cx = x + w / 2, cy = y + 170;
+  pc.strokeStyle = '#27A844'; pc.lineWidth = 10; pc.lineCap = 'round';
+  pc.beginPath(); pc.moveTo(cx + 6, cy + 20); pc.lineTo(cx + 28, cy - 102); pc.stroke();
+  const cg = pc.createLinearGradient(0, cy - 60, 0, cy + 66);
+  cg.addColorStop(0, '#5E341A'); cg.addColorStop(0.45, '#B28258'); cg.addColorStop(1, '#F2E7D8');
+  pc.fillStyle = cg; pc.strokeStyle = '#1E242E'; pc.lineWidth = 4;
+  pc.beginPath(); pc.moveTo(cx - 46, cy - 58); pc.lineTo(cx + 46, cy - 58);
+  pc.lineTo(cx + 34, cy + 66); pc.lineTo(cx - 34, cy + 66); pc.closePath(); pc.fill(); pc.stroke();
+  // Ice cubes
+  pc.fillStyle = 'rgba(255,255,255,0.48)';
+  pc.fillRect(cx - 28, cy - 46, 22, 20); pc.fillRect(cx + 2, cy - 38, 22, 20);
+  // Dome lid gloss
+  pc.fillStyle = 'rgba(255,255,255,0.32)';
+  pc.beginPath(); pc.ellipse(cx, cy - 58, 48, 12, 0, 0, Math.PI * 2); pc.fill(); pc.stroke();
+});
+
+// Prop 3: Tablet Satellite Evidence UI
+drawBox(512, 48, 224, 310, 'TABLET PETA SATELIT', 'Bezel Tipis · Pin & Garis Batas', (x, y, w) => {
+  const cx = x + w / 2, cy = y + 148;
+  pc.fillStyle = '#11161D'; pc.strokeStyle = '#4C586E'; pc.lineWidth = 3;
+  pc.beginPath(); pc.roundRect(cx - 72, cy - 82, 144, 164, 14); pc.fill(); pc.stroke();
+  pc.fillStyle = '#5E8A44'; pc.fillRect(cx - 60, cy - 62, 120, 124);
+  pc.fillStyle = '#C45C36'; pc.fillRect(cx - 60, cy - 52, 48, 92);
+  pc.strokeStyle = '#FFFFFF'; pc.lineWidth = 3; pc.setLineDash([7, 5]);
+  pc.beginPath(); pc.moveTo(cx - 8, cy - 62); pc.lineTo(cx - 8, cy + 62); pc.stroke();
+  pc.setLineDash([]);
+  pc.fillStyle = '#E84530'; pc.beginPath(); pc.arc(cx + 26, cy - 10, 12, 0, Math.PI * 2); pc.fill();
+  pc.fillStyle = '#FFFFFF'; pc.beginPath(); pc.arc(cx + 26, cy - 10, 4.5, 0, Math.PI * 2); pc.fill();
+});
+
+// Prop 4: 4 Cinematic Atmosphere Swatches
+drawBox(754, 48, 774, 310, '4 MOOD SUASANA & PENCAHAYAAN SINEMATIK (SESUAI ADEGAN CERITA)', 'Pagi Golden · Siang Cerah · Kantin Hangat · Malam Biru (Bukan Hitam Abu!)', (x, y) => {
+  const moods = [
+    { name: 'PAGI GOLDEN', top: '#4E7EC4', bot: '#F8C78D', gnd: '#4A5B36', sun: '#FFE2A8', desc: 'Bayangan biru panjang' },
+    { name: 'SIANG CERAH', top: '#3D84DC', bot: '#CBE3FB', gnd: '#537239', sun: '#FFFFFF', desc: 'Tajam, jernih, natural' },
+    { name: 'KANTIN HANGAT', top: '#8E6D52', bot: '#DFCAAE', gnd: '#6D4B2F', sun: '#FFF1CE', desc: 'Kaca sejuk + lampu hangat' },
+    { name: 'MALAM BIRU', top: '#132447', bot: '#31528A', gnd: '#1B283E', sun: '#9CC5FF', desc: 'Bulan biru + lampu oranye' },
+  ];
+  moods.forEach((m, i) => {
+    const mx = x + 22 + i * 184;
+    const my = y + 26;
+    const mw = 172, mh = 212;
+    const sg = pc.createLinearGradient(0, my, 0, my + mh * 0.72);
+    sg.addColorStop(0, m.top); sg.addColorStop(1, m.bot);
+    pc.save();
+    pc.beginPath(); pc.roundRect(mx, my, mw, mh, 12); pc.clip();
+    pc.fillStyle = sg; pc.fillRect(mx, my, mw, mh);
+    // Soft sun/moon disc
+    pc.fillStyle = m.sun; pc.beginPath(); pc.arc(mx + 126, my + 58, 22, 0, Math.PI * 2); pc.fill();
+    // House silhouette + ground
+    pc.fillStyle = m.gnd; pc.fillRect(mx, my + mh * 0.68, mw, mh * 0.32);
+    pc.fillStyle = i === 3 ? '#1F2F4F' : '#9B563A';
+    pc.fillRect(mx + 22, my + 104, 68, 46);
+    if (i === 3) {
+      pc.fillStyle = '#FFBE58';
+      pc.fillRect(mx + 34, my + 118, 16, 16);
+      pc.fillRect(mx + 60, my + 118, 16, 16);
+    }
+    pc.restore();
+    pc.strokeStyle = 'rgba(255,255,255,0.2)'; pc.lineWidth = 1.5;
+    pc.beginPath(); pc.roundRect(mx, my, mw, mh, 12); pc.stroke();
+    pc.fillStyle = '#FFFFFF'; pc.font = '900 12px sans-serif'; pc.textAlign = 'center';
+    pc.fillText(m.name, mx + mw / 2, my + mh - 24);
+    pc.fillStyle = 'rgba(255,255,255,0.82)'; pc.font = '600 10px sans-serif';
+    pc.fillText(m.desc, mx + mw / 2, my + mh - 9);
+  });
+});
+</script>
+</body>
+</html>

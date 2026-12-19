@@ -1,0 +1,204 @@
+{
+  "schema": "skils3d.storyboard_lock.v1",
+  "title": "Struk Kembar di Toples Kas Warung",
+  "durationSec": 10.0,
+  "fps": 30,
+  "resolution": [1080, 1920],
+  "rule": "1:1 LOCK — Kamera, posisi aktor, ekspresi, prop, lighting, caption, dan SFX di render 3D final WAJIB identik dengan JSON ini (zero drift dari storyboard!).",
+  "characterStyle": {
+    "renderer": "plump-2d-berisi",
+    "outlineHex": "#261B17",
+    "outlineWidthPct": 6.0,
+    "specDoc": "KARAKTER_2D_BERISI_DAN_DUNIA_REALISTIS.md",
+    "castSheet": "karakter_2d_berisi_sheet.png"
+  },
+  "shots": [
+    {
+      "id": 1,
+      "t0": 0.0,
+      "t1": 1.7,
+      "set": "WarungKopi",
+      "light": "GOLDEN_AERIAL",
+      "camera": {
+        "move": "fast_pull_back",
+        "posStart": [0.42, 1.48, 2.35],
+        "posEnd": [0.15, 1.56, 3.85],
+        "lookStart": [0.35, 1.18, -0.35],
+        "lookEnd": [0.05, 1.30, -0.60],
+        "fov": 42,
+        "rollDegStart": 3.0,
+        "rollDegEnd": 1.2,
+        "dofAperture": 0.00016
+      },
+      "actors": [
+        { "id": "joko", "pos": [-0.30, 0.0, -0.55], "expr": "sly", "armR": "hold_slip", "look": 0.7 }
+      ],
+      "props3D": ["table_wood_slats", "jar_kas_glass_red_lid", "slip_041_falling", "sign_jujur_itu_modal"],
+      "fx3D": ["slip_flutter", "warm_dust_motes"],
+      "motionLayers": ["A", "B", "E", "F", "G"],
+      "narration": "Tepat jam 8 pagi, Pak Joko nyelipin struk palsu ke toples kas!",
+      "caption": { "text": "STRUK PALSU!", "accent": true, "yPct": 74 },
+      "sfx": [
+        { "at": 0.0, "type": "whoosh_in", "db": -12 },
+        { "at": 0.7, "type": "glass_clink", "db": -12 },
+        { "at": 1.1, "type": "paper_slide", "db": -14 }
+      ]
+    },
+    {
+      "id": 2,
+      "t0": 1.7,
+      "t1": 3.4,
+      "set": "WarungKopi",
+      "light": "INDOOR_CANTEEN",
+      "camera": {
+        "move": "orbit_right",
+        "posStart": [-0.65, 1.55, 4.10],
+        "posEnd": [0.45, 1.58, 4.00],
+        "lookStart": [0.0, 1.36, -0.55],
+        "lookEnd": [0.0, 1.36, -0.55],
+        "fov": 44,
+        "rollDegStart": -1.0,
+        "rollDegEnd": 1.0,
+        "dofAperture": 0.00012
+      },
+      "actors": [
+        { "id": "bowo", "pos": [-1.05, 0.0, -0.45], "expr": "laugh", "armR": "point" },
+        { "id": "rama", "pos": [0.0, 0.0, -0.55], "expr": "stern", "armL": "cross", "armR": "cross" },
+        { "id": "sari", "pos": [1.05, 0.0, -0.45], "expr": "smugsmile", "armL": "mouth" }
+      ],
+      "props3D": ["table_wood_slats", "jar_kas_glass_red_lid", "iced_kopi_susu", "sign_jujur_itu_modal"],
+      "fx3D": ["steam_wisps", "outside_traffic_silhouette"],
+      "motionLayers": ["A", "B", "D", "F", "G"],
+      "narration": "Semua ketawa: ‘Ah, mana mungkin ketua kas main curang?’",
+      "caption": { "text": "mana mungkin?", "accent": false, "yPct": 74 },
+      "sfx": [
+        { "at": 1.7, "type": "whoosh_soft", "db": -14 },
+        { "at": 2.0, "type": "crowd_chuckle", "db": -12 }
+      ]
+    },
+    {
+      "id": 3,
+      "t0": 3.4,
+      "t1": 5.0,
+      "set": "WarungKopi",
+      "light": "DAY_CLEAR",
+      "camera": {
+        "move": "push_in_tight_cu",
+        "posStart": [0.12, 1.56, 2.85],
+        "posEnd": [0.16, 1.54, 2.25],
+        "lookStart": [0.08, 1.48, -0.55],
+        "lookEnd": [0.12, 1.48, -0.55],
+        "fov": 36,
+        "rollDegStart": 0.0,
+        "rollDegEnd": -1.5,
+        "dofAperture": 0.00028
+      },
+      "actors": [
+        { "id": "rama", "pos": [0.0, 0.0, -0.55], "expr": "smirk", "armR": "hold_up_receipt" }
+      ],
+      "props3D": ["receipt_asli_041"],
+      "fx3D": ["subtle_glint_on_receipt"],
+      "motionLayers": ["A", "B", "C", "F", "G"],
+      "narration": "Rama tenang aja. Dia angkat satu nota asli: ‘Cek nomor serinya.’",
+      "caption": { "text": "CEK NOMOR!", "accent": true, "yPct": 74 },
+      "sfx": [
+        { "at": 3.35, "type": "music_dip_silence", "db": -40 },
+        { "at": 3.60, "type": "reveal_chime", "db": -11 }
+      ]
+    },
+    {
+      "id": 4,
+      "t0": 5.0,
+      "t1": 6.8,
+      "set": "WarungKopi_TableMacro",
+      "light": "DAY_CLEAR",
+      "camera": {
+        "move": "topdown_macro_tilt",
+        "posStart": [0.0, 2.15, 0.45],
+        "posEnd": [0.04, 1.88, 0.28],
+        "lookStart": [0.0, 0.84, 0.25],
+        "lookEnd": [0.02, 0.84, 0.25],
+        "fov": 36,
+        "rollDegStart": -1.0,
+        "rollDegEnd": 1.0,
+        "dofAperture": 0.0
+      },
+      "actors": [],
+      "props3D": ["table_wood_slats", "receipt_asli_041", "receipt_salinan_041_ganda"],
+      "fx3D": ["stamp_ganda_impact_dust"],
+      "motionLayers": ["A", "E", "F", "G"],
+      "evidenceCardPill": "BUKTI: NOMOR SERI KEMBAR",
+      "narration": "Di meja kayu, dua struk kembar punya nomor seri persis sama!",
+      "caption": { "text": "DUA STRUK #041", "accent": true, "yPct": 74 },
+      "sfx": [
+        { "at": 5.05, "type": "paper_slap", "db": -11 },
+        { "at": 5.75, "type": "stamp_thud", "db": -10 }
+      ]
+    },
+    {
+      "id": 5,
+      "t0": 6.8,
+      "t1": 8.4,
+      "set": "WarungKopi",
+      "light": "DAY_CLEAR",
+      "camera": {
+        "move": "whip_pan_to_drift",
+        "posStart": [-0.35, 1.56, 3.65],
+        "posEnd": [0.0, 1.52, 3.25],
+        "lookStart": [0.0, 1.38, -0.55],
+        "lookEnd": [0.0, 1.38, -0.55],
+        "fov": 39,
+        "rollDegStart": 2.5,
+        "rollDegEnd": 0.5,
+        "dofAperture": 0.00020
+      },
+      "actors": [
+        { "id": "bowo", "pos": [-1.02, 0.0, -0.42], "expr": "shock", "armL": "up" },
+        { "id": "joko", "pos": [0.0, 0.0, -0.55], "expr": "nervous" },
+        { "id": "sari", "pos": [1.02, 0.0, -0.42], "expr": "angry", "armL": "point" }
+      ],
+      "props3D": ["table_wood_slats", "sweatdrop_3d_glossy"],
+      "fx3D": ["sweatdrop_3d_drop", "crowd_gasp_ripple"],
+      "motionLayers": ["A", "B", "D", "E", "F"],
+      "narration": "Seketika warung hening. Pak Joko beku, keringat dingin mengucur.",
+      "caption": { "text": "beku total.", "accent": false, "yPct": 74 },
+      "sfx": [
+        { "at": 6.82, "type": "low_sting", "db": -10 },
+        { "at": 7.45, "type": "sweatdrop_plink", "db": -13 }
+      ]
+    },
+    {
+      "id": 6,
+      "t0": 8.4,
+      "t1": 10.0,
+      "set": "WarungKopi",
+      "light": "GOLDEN_AERIAL",
+      "camera": {
+        "move": "pull_back_wide_spectacle",
+        "posStart": [0.10, 1.56, 3.60],
+        "posEnd": [0.0, 1.72, 4.95],
+        "lookStart": [0.0, 1.38, -0.55],
+        "lookEnd": [0.0, 1.48, -0.60],
+        "fov": 45,
+        "rollDegStart": 0.0,
+        "rollDegEnd": 1.8,
+        "dofAperture": 0.00010
+      },
+      "actors": [
+        { "id": "joko", "pos": [-1.20, 0.0, -0.58], "expr": "nervous", "armL": "mouth", "armR": "mouth" },
+        { "id": "rama", "pos": [-0.08, 0.0, -0.45], "expr": "beam", "armR": "hold_up_jar" },
+        { "id": "bowo", "pos": [0.95, 0.0, -0.55], "expr": "angry", "armL": "point" },
+        { "id": "sari", "pos": [1.55, 0.0, -0.55], "expr": "grin", "armL": "wave" }
+      ],
+      "props3D": ["table_wood_slats", "jar_kas_glass_red_lid", "sign_jujur_itu_modal"],
+      "fx3D": ["golden_face_glow_rim", "sun_beam_dust"],
+      "motionLayers": ["A", "B", "D", "F", "G"],
+      "narration": "Toples aman balik ke Rama—tepat di bawah papan ‘JUJUR ITU MODAL’.",
+      "caption": { "text": "JUJUR ITU MODAL!", "accent": true, "yPct": 74 },
+      "sfx": [
+        { "at": 8.45, "type": "warm_ironic_chime", "db": -12 },
+        { "at": 9.95, "type": "clean_tail_cut", "db": -20 }
+      ]
+    }
+  ]
+}
