@@ -405,6 +405,16 @@ body.render-mode #stage {
   box-shadow: none;
 }
 
+body.render-mode #hud,
+body.render-mode #hud-toggle {
+  display: none !important;
+}
+
+body.render-mode #evidence-card,
+body.render-mode #subtitle-text {
+  transition: none !important;
+}
+
 @media (max-width: 480px) {
   #app {
     padding: 0;

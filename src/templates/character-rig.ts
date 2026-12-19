@@ -571,22 +571,26 @@ export function paintCharacterCanvas(
   ctx.fillStyle = skinColor;
   ctx.fillRect(CX - 150, HEAD_CY - 140, 300, 280);
 
-  // Hair cap
+  // Hair cap (sits cleanly ABOVE eyebrows so eyes & expressions are 100% open & readable!)
   ctx.fillStyle = hairColor;
   ctx.beginPath();
-  ctx.ellipse(CX, HEAD_CY - 78, 152, 86, 0, 0, Math.PI * 2);
+  ctx.ellipse(CX, HEAD_CY - 118, 152, 72, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Sideburns / frame hair
-  ctx.fillRect(CX - 146, HEAD_CY - 82, 34, 98);
-  ctx.fillRect(CX + 112, HEAD_CY - 82, 34, 98);
+  // Clean narrow sideburns framing cheeks
+  ctx.fillRect(CX - 144, HEAD_CY - 96, 22, 88);
+  ctx.fillRect(CX + 122, HEAD_CY - 96, 22, 88);
+  // Subtle rounded hair top crown curve
+  ctx.beginPath();
+  ctx.arc(CX - 55, HEAD_CY - 78, 36, Math.PI * 0.9, Math.PI * 1.9);
+  ctx.fill();
 
   // Subtle horizontal specular highlight across hair crown
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+  ctx.lineWidth = 9;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(CX - 62, HEAD_CY - 104);
-  ctx.quadraticCurveTo(CX, HEAD_CY - 118, CX + 62, HEAD_CY - 104);
+  ctx.moveTo(CX - 58, HEAD_CY - 108);
+  ctx.quadraticCurveTo(CX, HEAD_CY - 120, CX + 58, HEAD_CY - 108);
   ctx.stroke();
 
   // Optional headband

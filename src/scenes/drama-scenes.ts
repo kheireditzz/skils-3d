@@ -384,7 +384,7 @@ export function buildKantinScene(): DramaSceneBundle {
   }
   group.add(makeTree(-1.1, -6.6, 0.9));
 
-  // Cast Characters
+  // Cast Characters (seated height boosted slightly so batik + lanyard shine above table!)
   const hero = createCharacterBillboard({
     id: 'dedi',
     label: 'DEDI',
@@ -395,7 +395,7 @@ export function buildKantinScene(): DramaSceneBundle {
     armLeftAngle: 0.35,
     armRightAngle: -0.75,
   });
-  hero.group.position.set(0.05, 0, -0.75);
+  hero.group.position.set(0.05, 0.28, -0.72);
   group.add(hero.group);
 
   const arman = createCharacterBillboard({
@@ -405,7 +405,7 @@ export function buildKantinScene(): DramaSceneBundle {
     lanyardColor: '#2563EB',
     expression: 'calm_smirk',
   });
-  arman.group.position.set(-1.15, 0, -0.45);
+  arman.group.position.set(-1.12, 0.24, -0.46);
   group.add(arman.group);
 
   const siska = createCharacterBillboard({
@@ -414,7 +414,7 @@ export function buildKantinScene(): DramaSceneBundle {
     headband: '#DE5C63',
     expression: 'suspicious',
   });
-  siska.group.position.set(1.22, 0, -0.42);
+  siska.group.position.set(1.18, 0.24, -0.44);
   group.add(siska.group);
 
   const characters = [hero, arman, siska];
@@ -424,7 +424,7 @@ export function buildKantinScene(): DramaSceneBundle {
     hero,
     characters,
     defaultLight: 'INDOOR_CANTEEN',
-    defaultCam: { pos: [0.35, 1.58, 3.85], look: [0.05, 1.24, -0.5], fov: 38 },
+    defaultCam: { pos: [-0.22, 1.72, 4.45], look: [0.05, 1.52, -0.8], fov: 44 },
     update(time, cameraPos) {
       characters.forEach((c, idx) => {
         const blink = Math.sin(time * 2.1 + idx * 1.9) > 0.97;
@@ -462,9 +462,9 @@ export function buildGarasiScene(): DramaSceneBundle {
   road.receiveShadow = true;
   group.add(road);
 
-  // Interactive wild grass inside construction lot
-  const grass = createInteractiveGrass({ count: 3200, areaWidth: 11, areaDepth: 11, bladeHeight: 0.62 });
-  grass.mesh.position.set(5.2, 0, -2.2);
+  // Interactive wild grass kept strictly inside the grassy construction lot (clear of driveway & road!)
+  const grass = createInteractiveGrass({ count: 2800, areaWidth: 8.2, areaDepth: 8.6, bladeHeight: 0.56 });
+  grass.mesh.position.set(6.0, 0, -2.9);
   group.add(grass.mesh);
 
   // Left Neighbor House (Terracotta Roof)
@@ -657,8 +657,8 @@ export function buildTorenScene(): DramaSceneBundle {
   group.add(ground);
 
   // Dense tall interactive grass (bends away from characters!)
-  const grass = createInteractiveGrass({ count: 5200, areaWidth: 16, areaDepth: 16, bladeHeight: 0.72 });
-  grass.mesh.position.set(0, 0, 0);
+  const grass = createInteractiveGrass({ count: 4800, areaWidth: 16, areaDepth: 14, bladeHeight: 0.56 });
+  grass.mesh.position.set(0, 0, 0.2);
   group.add(grass.mesh);
 
   // Weathered Concrete Rear Building

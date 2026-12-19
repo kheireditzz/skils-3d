@@ -42,32 +42,32 @@ export const LIGHT_PRESETS: Record<LightPresetName, LightPreset> = {
     fogFar: 240,
   },
   GOLDEN_AERIAL: {
-    sunAzDeg: 128,
-    sunElDeg: 20,
-    keyColor: '#FFB86B',
-    keyIntensity: 2.8,
-    hemiSky: '#6989C2',
-    hemiGround: '#3D2F28',
-    hemiIntensity: 0.68,
-    skyTop: '#4A6FA5',
-    skyHorizon: '#F2B980',
-    fogColor: '#E4B688',
-    fogNear: 45,
-    fogFar: 220,
+    sunAzDeg: 138,
+    sunElDeg: 28,
+    keyColor: '#FFCA88',
+    keyIntensity: 3.1,
+    hemiSky: '#8CB0E8',
+    hemiGround: '#6B5542',
+    hemiIntensity: 1.05,
+    skyTop: '#4E7AC0',
+    skyHorizon: '#F7C992',
+    fogColor: '#EBC296',
+    fogNear: 50,
+    fogFar: 240,
   },
   INDOOR_CANTEEN: {
     sunAzDeg: 25,
     sunElDeg: 65,
-    keyColor: '#FFF1DC',
-    keyIntensity: 1.85,
-    hemiSky: '#D8DDE6',
-    hemiGround: '#6C523B',
-    hemiIntensity: 0.9,
-    skyTop: '#6CA2E0',
-    skyHorizon: '#D4E4F5',
-    fogColor: '#D3D9DF',
-    fogNear: 28,
-    fogFar: 160,
+    keyColor: '#FFF4E3',
+    keyIntensity: 2.35,
+    hemiSky: '#E6EAF2',
+    hemiGround: '#8A6B50',
+    hemiIntensity: 1.15,
+    skyTop: '#6FA9EA',
+    skyHorizon: '#DCE9F8',
+    fogColor: '#D6DFE8',
+    fogNear: 30,
+    fogFar: 180,
   },
   NIGHT_DRAMATIC: {
     sunAzDeg: 70,
@@ -272,7 +272,15 @@ export function createInteractiveGrass(opts: {
 } {
   const count = opts.count ?? 4000;
   const bh = opts.bladeHeight ?? 0.58;
-  const bladeGeo = new THREE.PlaneGeometry(0.055, bh, 1, 3);
+  const bladeGeo = new THREE.PlaneGeometry(0.052, bh, 1, 3);
+  // Taper blades cleanly into sharp organic points at the tip (no rectangular ribbons!)
+  const posAttr = bladeGeo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < posAttr.count; i++) {
+    const vy = posAttr.getY(i);
+    const normH = (vy + bh / 2) / bh; // 0 root -> 1 tip
+    posAttr.setX(i, posAttr.getX(i) * (1.0 - normH * 0.92));
+  }
+  posAttr.needsUpdate = true;
   bladeGeo.translate(0, bh / 2, 0);
 
   // Pre-allocate up to 8 character positions
