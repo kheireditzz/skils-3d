@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SKILS 3D — Katalog Lengkap Benda &amp; Dunia Realistis</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1620px; background: #0E131B; color: #F5F7FA;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    padding: 24px 28px 26px;
+  }
+  .head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 2px solid rgba(255,255,255,0.12); padding-bottom: 12px; margin-bottom: 18px;
+  }
+  .title { font-size: 28px; font-weight: 900; }
+  .title span { color: #FFBE3D; }
+  .sub { font-size: 13px; color: #9DA8BE; margin-top: 3px; font-weight: 600; }
+  .pill { background: #FFBE3D; color: #161920; font-size: 11px; font-weight: 900; padding: 7px 14px; border-radius: 99px; }
+  canvas { display: block; border-radius: 18px; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 24px 60px rgba(0,0,0,0.48); }
+  .foot { margin-top: 12px; display: flex; justify-content: space-between; font-size: 11.5px; color: #8A95AC; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <div class="title">KATALOG MASTER · <span>DUNIA &amp; BENDA 3D REALISTIS</span></div>
+      <div class="sub">10 Kategori · 110+ Aset Siap Pakai di Three.js — Arsitektur, Kendaraan, Makanan, Elektronik, Infrastruktur, Alam, Alat Kerja, FX 3D &amp; Signage</div>
+    </div>
+    <div class="pill">10 KATEGORI · ZERO KOTAK POLOS</div>
+  </div>
+  <canvas id="c" width="1564" height="1060"></canvas>
+  <div class="foot">
+    <div>Detail lengkap &amp; parameter roughness/metalness: KATALOG_DUNIA_DAN_BENDA_LENGKAP.md</div>
+    <div>Prinsip: Hanya karakter yang 2D · Semua benda &amp; efek = Real 3D Geometry + PBR Texture</div>
+  </div>
+
+<script>
+const ctx = document.getElementById('c').getContext('2d');
+ctx.fillStyle = '#151B26'; ctx.fillRect(0, 0, 1564, 1060);
+
+const ITEMS = [
+  ['1. RUMAH TERAKOTA', 'Atap ridge + kusen + plint', (x, y, w, h) => {
+    ctx.fillStyle = '#D6D0C4'; ctx.fillRect(x+44, y+98, w-88, 96);
+    ctx.fillStyle = '#B84D28'; ctx.beginPath(); ctx.moveTo(x+26, y+104); ctx.lineTo(x+w/2, y+44); ctx.lineTo(x+w-26, y+104); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#334E68'; ctx.fillRect(x+66, y+124, 38, 34); ctx.fillRect(x+w-104, y+124, 38, 34);
+    ctx.fillStyle = '#6E472D'; ctx.fillRect(x+w/2-18, y+132, 36, 62);
+    ctx.fillStyle = 'rgba(40,46,38,0.35)'; ctx.fillRect(x+44, y+176, w-88, 18);
+  }],
+  ['2. RUKO 2 LANTAI', 'Rolling door + kanopi garis', (x, y, w, h) => {
+    ctx.fillStyle = '#C7BFB0'; ctx.fillRect(x+46, y+38, w-92, 156);
+    ctx.fillStyle = '#1F55A4'; ctx.fillRect(x+46, y+38, w-92, 26);
+    ctx.fillStyle = '#FFF'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('RUKO BERKAH', x+w/2, y+55);
+    for (let i=0;i<8;i++){ ctx.fillStyle = i%2===0 ? '#E8A821':'#FAF6EE'; ctx.fillRect(x+46+i*24, y+108, 24, 18); }
+    ctx.fillStyle = '#8F9AA6'; ctx.fillRect(x+62, y+128, w-124, 66);
+    ctx.strokeStyle = '#505964'; ctx.lineWidth = 2; for (let ry=y+134; ry<y+194; ry+=7){ ctx.beginPath(); ctx.moveTo(x+62,ry); ctx.lineTo(x+w-62,ry); ctx.stroke(); }
+  }],
+  ['3. EKSKAVATOR KUNING', 'Boom + piston krom + kabin', (x, y, w, h) => {
+    ctx.fillStyle = '#262C34'; ctx.beginPath(); ctx.roundRect(x+52, y+164, 128, 26, 12); ctx.fill();
+    ctx.fillStyle = '#F2BF1B'; ctx.fillRect(x+72, y+124, 96, 42);
+    ctx.fillRect(x+110, y+86, 52, 42);
+    ctx.fillStyle = '#8AC1E0'; ctx.fillRect(x+116, y+92, 34, 28);
+    ctx.strokeStyle = '#F2BF1B'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x+108, y+128); ctx.lineTo(x+66, y+66); ctx.lineTo(x+38, y+124); ctx.stroke();
+    ctx.fillStyle = '#2B313A'; ctx.beginPath(); ctx.roundRect(x+22, y+118, 32, 24, 5); ctx.fill();
+  }],
+  ['4. MOTOR OJOL / MATIC', 'Box bagasi + helm hijau', (x, y, w, h) => {
+    ctx.fillStyle = '#262A30'; ctx.beginPath(); ctx.arc(x+86, y+168, 22, 0, Math.PI*2); ctx.arc(x+196, y+168, 22, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#1E8A44'; ctx.beginPath(); ctx.roundRect(x+94, y+112, 86, 44, 12); ctx.fill();
+    ctx.fillStyle = '#1A1F26'; ctx.fillRect(x+70, y+78, 46, 40);
+    ctx.fillStyle = '#D9F99D'; ctx.fillRect(x+74, y+94, 38, 6);
+    ctx.strokeStyle = '#4B5563'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x+176, y+120); ctx.lineTo(x+196, y+86); ctx.stroke();
+  }],
+  ['5. MOBIL MPV / SEDAN', 'Kaca reflektif + lampu LED', (x, y, w, h) => {
+    ctx.fillStyle = '#9BA7B4'; ctx.beginPath(); ctx.roundRect(x+36, y+120, w-72, 48, 12); ctx.fill();
+    ctx.fillStyle = '#B8C4D0'; ctx.beginPath(); ctx.moveTo(x+74, y+122); ctx.lineTo(x+102, y+82); ctx.lineTo(x+198, y+82); ctx.lineTo(x+222, y+122); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2F465E'; ctx.fillRect(x+106, y+90, 42, 26); ctx.fillRect(x+156, y+90, 42, 26);
+    ctx.fillStyle = '#20242A'; ctx.beginPath(); ctx.arc(x+86, y+170, 20, 0, Math.PI*2); ctx.arc(x+w-86, y+170, 20, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#FFE89A'; ctx.fillRect(x+w-46, y+132, 12, 12);
+  }],
+  ['6. GEROBAK BAKSO', 'Kaca etalase + dandang uap', (x, y, w, h) => {
+    ctx.fillStyle = '#24589A'; ctx.fillRect(x+62, y+68, 152, 98);
+    ctx.fillStyle = 'rgba(205,235,255,0.72)'; ctx.fillRect(x+72, y+78, 86, 54);
+    ctx.fillStyle = '#CFD6DE'; ctx.beginPath(); ctx.roundRect(x+164, y+96, 42, 44, 6); ctx.fill();
+    ctx.fillStyle = '#FFF'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BAKSO', x+138, y+154);
+    ctx.fillStyle = '#2B3038'; ctx.beginPath(); ctx.arc(x+96, y+174, 18, 0, Math.PI*2); ctx.arc(x+184, y+174, 18, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x+178, y+88); ctx.quadraticCurveTo(x+170, y+66, x+184, y+50); ctx.stroke();
+  }],
+  ['7. TOPLES KAS KACA', 'Tutup ulir merah + uang', (x, y, w, h) => {
+    ctx.fillStyle = 'rgba(218,238,255,0.62)'; ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x+94, y+78, 92, 112, 16); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#D94348'; ctx.fillRect(x+108, y+126, 36, 52);
+    ctx.fillStyle = '#FFFDF7'; ctx.fillRect(x+100, y+118, 80, 26);
+    ctx.fillStyle = '#C93028'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('KAS ARISAN', x+140, y+134);
+    ctx.fillStyle = '#D93B2B'; ctx.beginPath(); ctx.roundRect(x+90, y+56, 100, 26, 8); ctx.fill();
+  }],
+  ['8. ES KOPI SUSU', 'Gradasi 3 layer + sedotan', (x, y, w, h) => {
+    ctx.strokeStyle = '#27A844'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x+144, y+130); ctx.lineTo(x+164, y+44); ctx.stroke();
+    const g = ctx.createLinearGradient(0, y+78, 0, y+184);
+    g.addColorStop(0, '#5B3118'); g.addColorStop(0.5, '#B58357'); g.addColorStop(1, '#F2E7D8');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x+104, y+78); ctx.lineTo(x+176, y+78); ctx.lineTo(x+166, y+184); ctx.lineTo(x+114, y+184); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x+116, y+88, 18, 16); ctx.fillRect(x+142, y+96, 18, 16);
+  }],
+  ['9. MANGKUK BAKSO', 'Kuah hangat + uap asap 3D', (x, y, w, h) => {
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x+140, y+124, 58, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#D93B2B'; ctx.fillRect(x+84, y+124, 112, 8);
+    ctx.fillStyle = '#E5B96F'; ctx.beginPath(); ctx.ellipse(x+140, y+124, 55, 14, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#8F6A4A'; for (const bx of [-22, 0, 22]){ ctx.beginPath(); ctx.arc(x+140+bx, y+118, 11, 0, Math.PI*2); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 4;
+    for (const sx of [-18, 6, 24]){ ctx.beginPath(); ctx.moveTo(x+140+sx, y+100); ctx.quadraticCurveTo(x+132+sx, y+78, x+148+sx, y+54); ctx.stroke(); }
+  }],
+  ['10. UANG & STRUK #041', 'Rp100K + cap merah GANDA!', (x, y, w, h) => {
+    ctx.save(); ctx.translate(x+108, y+128); ctx.rotate(-0.18);
+    ctx.fillStyle = '#D94348'; ctx.fillRect(-52, -26, 104, 52);
+    ctx.fillStyle = '#FFF'; ctx.font = '900 16px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('100.000', 44, -2); ctx.restore();
+    ctx.save(); ctx.translate(x+176, y+126); ctx.rotate(0.12);
+    ctx.fillStyle = '#FFFDF7'; ctx.fillRect(-40, -56, 80, 112);
+    ctx.fillStyle = '#183C85'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('#041', 0, -14);
+    ctx.strokeStyle = '#D93025'; ctx.lineWidth = 3; ctx.strokeRect(-28, 10, 56, 22);
+    ctx.fillStyle = '#D93025'; ctx.font = '900 11px sans-serif'; ctx.fillText('GANDA', 0, 25); ctx.restore();
+  }],
+  ['11. TABLET PETA SATELIT', 'Pin merah + batas putus-putus', (x, y, w, h) => {
+    ctx.fillStyle = '#11161D'; ctx.strokeStyle = '#64748B'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x+76, y+48, 128, 146, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5D8A43'; ctx.fillRect(x+86, y+62, 108, 116);
+    ctx.fillStyle = '#C45C36'; ctx.fillRect(x+86, y+70, 44, 88);
+    ctx.strokeStyle = '#FFF'; ctx.lineWidth = 3; ctx.setLineDash([7,5]);
+    ctx.beginPath(); ctx.moveTo(x+136, y+62); ctx.lineTo(x+136, y+178); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#E84530'; ctx.beginPath(); ctx.arc(x+166, y+112, 11, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.arc(x+166, y+112, 4, 0, Math.PI*2); ctx.fill();
+  }],
+  ['12. TOREN AIR ORANYE', 'Ribs Lathe + pipa PVC abu', (x, y, w, h) => {
+    ctx.fillStyle = '#CBD5E1'; ctx.fillRect(x+180, y+98, 10, 96); ctx.fillRect(x+164, y+98, 22, 10);
+    ctx.fillStyle = '#EA7E1E'; ctx.beginPath(); ctx.roundRect(x+96, y+62, 86, 126, 20); ctx.fill();
+    ctx.fillStyle = '#D16A10'; ctx.fillRect(x+96, y+98, 86, 10); ctx.fillRect(x+96, y+138, 86, 10);
+    ctx.fillStyle = '#F7A44C'; ctx.fillRect(x+110, y+72, 16, 104);
+    ctx.fillStyle = '#EA7E1E'; ctx.fillRect(x+122, y+46, 34, 18);
+  }],
+  ['13. PATOK & LASER HDR', 'Batas tanah + glow bloom', (x, y, w, h) => {
+    ctx.strokeStyle = 'rgba(255,106,26,0.35)'; ctx.lineWidth = 22;
+    ctx.beginPath(); ctx.moveTo(x+140, y+40); ctx.lineTo(x+140, y+172); ctx.stroke();
+    ctx.strokeStyle = '#FF7B2E'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(x+140, y+40); ctx.lineTo(x+140, y+172); ctx.stroke();
+    ctx.fillStyle = '#D93B2B'; ctx.fillRect(x+131, y+154, 18, 38);
+    ctx.fillStyle = '#FFF'; ctx.fillRect(x+131, y+164, 18, 10);
+  }],
+  ['14. TIANG GPS GEODETIK', 'Tiang kuning + dome putih', (x, y, w, h) => {
+    ctx.strokeStyle = '#F0BC24'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(x+140, y+74); ctx.lineTo(x+140, y+192); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+140, y+118); ctx.lineTo(x+98, y+192); ctx.moveTo(x+140, y+118); ctx.lineTo(x+182, y+192); ctx.stroke();
+    ctx.fillStyle = '#F1F5F9'; ctx.beginPath(); ctx.ellipse(x+140, y+68, 30, 14, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#2563EB'; ctx.fillRect(x+132, y+62, 16, 4);
+  }],
+  ['15. RUMPUT INTERAKTIF', 'Wind sway + character bend', (x, y, w, h) => {
+    ctx.fillStyle = '#2E401C'; ctx.fillRect(x+32, y+168, w-64, 24);
+    for (let i=0;i<22;i++){
+      const gx = x+42+i*9.5, lean = (gx > x+128 && gx < x+156) ? (gx < x+142 ? -18 : 18) : Math.sin(i)*6;
+      const gh = 54 + (i%4)*16;
+      ctx.fillStyle = i%2===0 ? '#5D8A2C' : '#82B03E';
+      ctx.beginPath(); ctx.moveTo(gx-4, y+174); ctx.lineTo(gx+lean, y+174-gh); ctx.lineTo(gx+4, y+174); ctx.closePath(); ctx.fill();
+    }
+  }],
+  ['16. MEJA KAYU BERSEKAT', 'Serat bump + kaki besi', (x, y, w, h) => {
+    ctx.fillStyle = '#232830'; ctx.fillRect(x+58, y+124, 14, 68); ctx.fillRect(x+w-72, y+124, 14, 68);
+    ctx.fillStyle = '#9D6535'; ctx.fillRect(x+38, y+98, w-76, 30);
+    ctx.strokeStyle = '#3B2212'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x+38, y+108); ctx.lineTo(x+w-38, y+108); ctx.moveTo(x+38, y+118); ctx.lineTo(x+w-38, y+118); ctx.stroke();
+  }],
+  ['17. TABUNG GAS & GALON', 'Melon 3kg + galon biru', (x, y, w, h) => {
+    ctx.fillStyle = '#48A856'; ctx.beginPath(); ctx.roundRect(x+72, y+104, 58, 82, 22); ctx.fill();
+    ctx.fillStyle = '#357D40'; ctx.fillRect(x+86, y+88, 30, 18);
+    ctx.fillStyle = 'rgba(59,130,246,0.78)'; ctx.beginPath(); ctx.roundRect(x+148, y+84, 58, 102, 16); ctx.fill();
+    ctx.fillStyle = '#1D4ED8'; ctx.fillRect(x+164, y+66, 26, 20);
+  }],
+  ['18. TIANG LISTRIK & KABEL', 'Beton + kabel katener', (x, y, w, h) => {
+    ctx.fillStyle = '#9CA3AF'; ctx.fillRect(x+132, y+44, 16, 148);
+    ctx.fillStyle = '#4B5563'; ctx.fillRect(x+84, y+62, 112, 10);
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x+28, y+88); ctx.quadraticCurveTo(x+90, y+126, x+132, y+66); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+148, y+66); ctx.quadraticCurveTo(x+204, y+120, x+256, y+84); ctx.stroke();
+  }],
+  ['19. FX 3D: KERINGAT & !', 'Geometri 3D glossy', (x, y, w, h) => {
+    ctx.fillStyle = '#6BD4FF'; ctx.beginPath(); ctx.moveTo(x+92, y+66); ctx.bezierCurveTo(x+122, y+112, x+122, y+162, x+92, y+162); ctx.bezierCurveTo(x+62, y+162, x+62, y+112, x+92, y+66); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(x+82, y+122, 6, 14, -0.2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#FFE14D'; ctx.beginPath(); ctx.roundRect(x+158, y+64, 28, 72, 12); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+172, y+156, 14, 0, Math.PI*2); ctx.fill();
+  }],
+  ['20. SIGNAGE DIEGETIK', 'Auto-fit tajam anti-buram', (x, y, w, h) => {
+    ctx.fillStyle = '#1E3C7A'; ctx.strokeStyle = '#F5B82E'; ctx.lineWidth = 5;
+    ctx.fillRect(x+32, y+78, w-64, 78); ctx.strokeRect(x+32, y+78, w-64, 78);
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('JUJUR ITU BUDAYA', x+w/2, y+114);
+    ctx.fillStyle = '#DDE8FA'; ctx.font = '700 10px sans-serif';
+    ctx.fillText('Nilai Perusahaan No. 1', x+w/2, y+138);
+  }],
+];
+
+const cols = 5, gap = 16, pad = 24;
+const cw = (1564 - pad*2 - gap*(cols-1)) / cols;
+const ch = 238;
+
+ITEMS.forEach(([title, sub, draw], i) => {
+  const col = i % cols, row = Math.floor(i / cols);
+  const x = pad + col * (cw + gap);
+  const y = 26 + row * (ch + gap);
+  ctx.fillStyle = '#202938';
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.fill(); ctx.stroke();
+  draw(x, y, cw, ch);
+  ctx.fillStyle = '#F4F6FA'; ctx.font = '900 12.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(title, x + cw/2, y + ch - 26);
+  ctx.fillStyle = '#97A3BA'; ctx.font = '600 10.5px sans-serif';
+  ctx.fillText(sub, x + cw/2, y + ch - 10);
+});
+</script>
+</body>
+</html>
