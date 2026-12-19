@@ -1,6 +1,8 @@
-"""Mix real 2-min Google AI Studio voiceover (voice_2min.wav) + original tension bed (-20 dB)
-+ synced foley SFX (-12 dB) locked 1:1 to 119.89s (12 beats, Timbangan Durian v2).
-"""
+/**
+ * Mix 1.00x NATURAL Google AI Studio Charon ("The Master Storyteller") voiceover
+ * + original tension bed (-20 dB, ducked on suspense!) + synced foley SFX (-12 dB)
+ * Total: 186.62s (3m 06s) — ZERO speedup, dramatic Ricks Clips breath pauses (0.42–0.65s).
+ */
 import math
 import random
 import struct
@@ -9,7 +11,7 @@ import wave
 from pathlib import Path
 
 SR = 48000
-DUR = 119.89
+DUR = 186.62
 N = int(round(SR * DUR))
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,62 +79,61 @@ def add_whoosh(t0, dur, amp, pan=0.0):
         R[i] += prev * env * rg
 
 
-# Original subtle pizzicato tension bed across 2 min (~-20 dB under voice)
-# Ducks softly during Beat 6-7 suspense & Beat 9 freeze!
+# Subtle pizzicato tension bed (~-20 dB under voice) with suspense silence ducks!
 notes = [196.0, 233.08, 220.0, 174.61, 196.0, 261.63, 233.08, 196.0]
-t = 0.18
+t = 0.22
 step = 0
-while t < 119.1:
-    duck = 0.16 if (55.5 <= t <= 67.0) else (0.12 if (76.8 <= t <= 81.5) else 1.0)
+while t < 185.6:
+    duck = 0.14 if (89.0 <= t <= 104.8) else (0.12 if (120.1 <= t <= 125.5) else 1.0)
     f = notes[step % len(notes)]
-    add_tone(t, 0.24, f, f * 0.992, 0.044 * duck, 'tri', pan=(-0.28 if step % 2 == 0 else 0.28))
-    t += 0.50
+    add_tone(t, 0.25, f, f * 0.992, 0.042 * duck, 'tri', pan=(-0.28 if step % 2 == 0 else 0.28))
+    t += 0.56
     step += 1
 
-# Synced Foley Hits across all 12 Beats (~-12 dB)
-add_whoosh(0.0, 0.72, 0.22, -0.25)                      # Beat 1 aerial dive whoosh
-add_tone(6.40, 0.28, 210.0, 520.0, 0.14, 'tri', 0.05)   # scale spring jump 2.4 KG
-add_tone(6.68, 0.18, 520.0, 390.0, 0.10, 'sine', 0.05)
+# Exact beat-locked Foley SFX (~-12 dB)
+add_whoosh(0.0, 0.85, 0.22, -0.25)                          # B01 curved aerial dive
+add_tone(10.8, 0.28, 210.0, 520.0, 0.14, 'tri', 0.05)       # needle spring jump 2.4 KG
+add_tone(11.08, 0.18, 520.0, 390.0, 0.10, 'sine', 0.05)
 
-add_whoosh(9.80, 0.28, 0.13, -0.1)                      # Beat 2 walk-in transition
-for ft in [10.4, 11.2, 12.0, 12.8, 13.6, 14.4]:         # soft human footsteps
+add_whoosh(15.47, 0.30, 0.13, -0.1)                         # B02 Ningsih walks in
+for ft in [16.0, 16.8, 17.6, 18.4, 19.2, 20.0, 20.8]:
     add_tone(ft, 0.06, 115, 65, 0.065, 'sine', -0.2)
 
-add_whoosh(19.83, 0.25, 0.12, 0.15)                     # Beat 3 orbit
-add_whoosh(28.99, 0.25, 0.13, -0.15)                    # Beat 4 Slamet laugh
-add_tone(31.2, 0.10, 420.0, 510.0, 0.075, 'tri', -0.22)
-add_tone(31.34, 0.10, 450.0, 540.0, 0.075, 'tri', 0.22)
+add_whoosh(31.03, 0.26, 0.12, 0.15)                         # B03 Hendra orbit
+add_whoosh(45.26, 0.26, 0.13, -0.15)                        # B04 Slamet laughs
+add_tone(48.8, 0.10, 420.0, 510.0, 0.075, 'tri', -0.22)
+add_tone(48.94, 0.10, 450.0, 540.0, 0.075, 'tri', 0.22)
 
-add_whoosh(37.84, 0.26, 0.14, 0.2)                      # Beat 5 challenge
-add_whoosh(47.43, 0.25, 0.12, -0.1)                     # Beat 6 reach key
-add_tone(56.20, 0.28, 1680.0, 1640.0, 0.14, 'metal', 0.2)  # crisp iron key cling
-add_tone(56.34, 0.22, 2240.0, 2190.0, 0.09, 'metal', 0.24)
+add_whoosh(59.04, 0.28, 0.14, 0.2)                          # B05 challenge
+add_whoosh(73.99, 0.26, 0.12, -0.1)                         # B06 reach bag
+add_tone(87.80, 0.30, 1680.0, 1640.0, 0.14, 'metal', 0.2)   # shiny iron key cling
+add_tone(87.96, 0.22, 2240.0, 2190.0, 0.09, 'metal', 0.24)
 
-add_whoosh(63.80, 0.36, 0.14, 0.1)                      # Beat 7 cloth peel away
-add_whoosh(67.11, 0.24, 0.16, -0.1)                     # Beat 8 macro dive
-add_tone(71.55, 0.20, 130.0, 62.0, 0.26, 'saw', 0.0)    # heavy magnet THUD
-add_tone(71.55, 0.30, 1480.0, 1310.0, 0.17, 'metal', 0.0)  # iron-to-magnet CLANK
-add_tone(74.20, 0.42, 523.25, 523.25, 0.12, 'tri', -0.15)  # reveal chord
-add_tone(74.26, 0.44, 659.25, 659.25, 0.11, 'tri', 0.15)
-add_tone(74.32, 0.52, 783.99, 783.99, 0.12, 'sine', 0.0)
+add_whoosh(99.50, 0.42, 0.14, 0.1)                          # B07 cloth peel away
+add_whoosh(104.89, 0.26, 0.16, -0.1)                        # B08 macro dive
+add_tone(112.20, 0.22, 130.0, 62.0, 0.26, 'saw', 0.0)       # heavy magnet THUD
+add_tone(112.20, 0.32, 1480.0, 1310.0, 0.17, 'metal', 0.0)  # iron-to-magnet CLANK
+add_tone(115.60, 0.45, 523.25, 523.25, 0.12, 'tri', -0.15)  # reveal chord
+add_tone(115.66, 0.46, 659.25, 659.25, 0.11, 'tri', 0.15)
+add_tone(115.72, 0.56, 783.99, 783.99, 0.12, 'sine', 0.0)
 
-add_whoosh(76.81, 0.26, 0.17, -0.15)                    # Beat 9 freeze sting
-add_tone(76.96, 0.85, 116.5, 52.0, 0.22, 'saw', 0.0)
-add_tone(83.20, 0.18, 920.0, 1520.0, 0.11, 'sine', 0.26)  # sweatdrop plink
+add_whoosh(120.13, 0.28, 0.17, -0.15)                       # B09 freeze sting
+add_tone(120.30, 0.90, 116.5, 52.0, 0.22, 'saw', 0.0)
+add_tone(130.00, 0.20, 920.0, 1520.0, 0.11, 'sine', 0.26)   # sweatdrop plink
 
-add_whoosh(89.18, 0.28, 0.15, 0.2)                      # Beat 10 Mas Arif brisk walk
-for ft in [89.6, 90.2, 90.8, 91.4, 92.0, 92.6, 93.2]:
+add_whoosh(139.36, 0.28, 0.15, 0.2)                         # B10 Mas Arif brisk walk
+for ft in [139.9, 140.6, 141.3, 142.0, 142.7, 143.4, 144.1]:
     add_tone(ft, 0.055, 125, 68, 0.072, 'sine', 0.22)
 
-add_tone(101.60, 0.32, 420.0, 180.0, 0.12, 'tri', 0.0)  # Beat 11 needle drop 2.0 KG
-add_tone(106.00, 0.14, 190.0, 95.0, 0.18, 'saw', 0.08)  # seal sticker slap
+add_tone(159.20, 0.34, 420.0, 180.0, 0.12, 'tri', 0.0)      # B11 needle drop 2.0 KG
+add_tone(166.00, 0.16, 190.0, 95.0, 0.18, 'saw', 0.08)      # seal sticker slap
 
-add_whoosh(110.56, 0.32, 0.15, 0.0)                     # Beat 12 warm golden pull-back
-add_tone(116.80, 0.72, 392.0, 392.0, 0.11, 'tri', -0.2)
-add_tone(116.86, 0.72, 493.88, 493.88, 0.10, 'tri', 0.0)
-add_tone(116.92, 0.78, 587.33, 587.33, 0.11, 'sine', 0.2)
+add_whoosh(172.65, 0.34, 0.15, 0.0)                         # B12 warm golden pull-back
+add_tone(180.80, 0.78, 392.0, 392.0, 0.11, 'tri', -0.2)
+add_tone(180.86, 0.78, 493.88, 493.88, 0.10, 'tri', 0.0)
+add_tone(180.92, 0.85, 587.33, 587.33, 0.11, 'sine', 0.2)
 
-fade_n = int(0.35 * SR)
+fade_n = int(0.45 * SR)
 for k in range(fade_n):
     g = k / fade_n
     L[N - 1 - k] *= g
@@ -150,4 +151,4 @@ with wave.open(str(wav_path), 'wb') as wf:
         frames.extend(struct.pack('<hh', int(lv * 32767), int(rv * 32767)))
     wf.writeframes(frames)
 
-print(f'Wrote {wav_path} ({DUR}s, {SR}Hz stereo, 2-min Master Storyteller + foley)')
+print(f'Wrote {wav_path} ({DUR}s, {SR}Hz stereo, 1.00x natural Ricks Clips pacing)')

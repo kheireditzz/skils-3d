@@ -1,94 +1,104 @@
 {
-  "voice": "Charon (The Master Storyteller — Warm & conversational, Low pitch)",
-  "beat12Source": "edge-tts-fallback",
-  "model": "gemini-2.5-flash-preview-tts",
-  "tempoApplied": 1.5331,
-  "rawDuration": 183.052,
-  "speechEnd": 119.388,
-  "totalDuration": 119.888,
+  "voice": "Charon (1.00x ORIGINAL natural speed — ZERO speedup!)",
+  "style": "Ricks Clips / The Master Storyteller — Warm, low pitch, dramatic pauses 0.42–0.65s",
+  "tempoApplied": 1.0,
+  "speechEnd": 185.972,
+  "totalDuration": 186.622,
   "beats": [
     {
       "id": 1,
       "t0": 0.0,
-      "t1": 9.8,
-      "dur": 9.8,
+      "t1": 15.024,
+      "dur": 15.024,
+      "pauseAfter": 0.45,
       "text": "Pagi itu di pinggir jalan ruko yang ramai, satu lapak durian paling laris mendadak geger! Durian sekecil ini, begitu ditaruh di atas piringan baja, jarumnya langsung loncat ke dua koma empat kilo!"
     },
     {
       "id": 2,
-      "t0": 9.956,
-      "t1": 19.829,
-      "dur": 9.873,
+      "t0": 15.474,
+      "t1": 30.61,
+      "dur": 15.136,
+      "pauseAfter": 0.42,
       "text": "Bu Ningsih yang baru jalan dari ujung gang sambil nenteng tas belanja langsung berhenti curiga. Di rumah, ia baru beli timbangan dapur digital. Rasanya tidak mungkin buah seukuran itu hampir dua setengah kilo."
     },
     {
       "id": 3,
-      "t0": 19.985,
-      "t1": 28.99,
-      "dur": 9.005,
+      "t0": 31.03,
+      "t1": 44.835,
+      "dur": 13.805,
+      "pauseAfter": 0.42,
       "text": "Bang Hendra, pedagang yang bertahun-tahun mangkal, cuma senyum santai sambil memeluk durian baru. Katanya, Bu, durian montong itu dagingnya padat banget! Berat itu wajar, bukan salah timbangan saya!"
     },
     {
       "id": 4,
-      "t0": 29.147,
-      "t1": 37.844,
-      "dur": 8.697,
+      "t0": 45.255,
+      "t1": 58.588,
+      "dur": 13.333,
+      "pauseAfter": 0.45,
       "text": "Mandor proyek Pak Slamet yang lagi istirahat di sebelah langsung ngakak dan nunjuk ke arah piringan. Ah, perasaannya Ibu aja kali! Dari tahun sembilan delapan saya beli di sini nggak pernah ada yang protes!"
     },
     {
       "id": 5,
-      "t0": 38.0,
-      "t1": 47.427,
-      "dur": 9.426,
+      "t0": 59.038,
+      "t1": 73.49,
+      "dur": 14.452,
+      "pauseAfter": 0.5,
       "text": "Warga sekitar mulai berkerumun. Merasa di atas angin, Bang Hendra malah menantang lantang: kalau memang timbangannya terbukti curang, hari ini juga lapaknya boleh ditutup dan duriannya dibagikan gratis!"
     },
     {
       "id": 6,
-      "t0": 47.583,
-      "t1": 59.85,
-      "dur": 12.267,
+      "t0": 73.99,
+      "t1": 92.796,
+      "dur": 18.806,
+      "pauseAfter": 0.55,
       "text": "Suasana siang makin panas, tapi Bu Ningsih tetap tenang tanpa marah sedikit pun. Ia membuka tas belanjanya, merogoh ke dalam, lalu mengangkat tinggi-tinggi satu buah kunci besi tua yang berkilau kena sinar matahari."
     },
     {
       "id": 7,
-      "t0": 60.006,
-      "t1": 67.11,
-      "dur": 7.104,
+      "t0": 93.346,
+      "t1": 104.237,
+      "dur": 10.891,
+      "pauseAfter": 0.65,
       "text": "Semua orang mendadak bingung. Bu Ningsih menatap Bang Hendra sambil berkata pelan: Bang, kalau timbangan besi ini memang jujur, kenapa kolong piringannya harus ditutup kain?"
     },
     {
       "id": 8,
-      "t0": 67.267,
-      "t1": 76.805,
-      "dur": 9.538,
+      "t0": 104.887,
+      "t1": 119.51,
+      "dur": 14.623,
+      "pauseAfter": 0.62,
       "text": "Sebelum Bang Hendra sempat menghindar, Bu Ningsih menyelipkan kunci besi tepat ke bawah piringan baja. Begitu dilepas, klank! Kunci itu langsung ketarik dan nempel kencang di sebuah magnet hitam seberat empat ons!"
     },
     {
       "id": 9,
-      "t0": 76.962,
-      "t1": 89.176,
-      "dur": 12.214,
+      "t0": 120.13,
+      "t1": 138.856,
+      "dur": 18.726,
+      "pauseAfter": 0.5,
       "text": "Seketika seluruh lapak hening total! Pak Slamet melompat kaget sambil mengangkat dua tangan. Wajah Bang Hendra langsung pucat, keringat dingin menetes deras. Ternyata setiap pembeli selalu kecolongan empat ons!"
     },
     {
       "id": 10,
-      "t0": 89.333,
-      "t1": 99.166,
-      "dur": 9.833,
+      "t0": 139.356,
+      "t1": 154.431,
+      "dur": 15.075,
+      "pauseAfter": 0.45,
       "text": "Tepat saat itu, dari ujung jalan datang Mas Arif, petugas pengawas metrologi berompi oranye dengan clipboard resmi. Ia sudah menerima laporan warga sejak minggu lalu dan langsung memeriksa bawah piringan dengan saksama."
     },
     {
       "id": 11,
-      "t0": 99.322,
-      "t1": 110.555,
-      "dur": 11.233,
+      "t0": 154.881,
+      "t1": 172.102,
+      "dur": 17.221,
+      "pauseAfter": 0.55,
       "text": "Magnet hitam dicopot, jarum hijau yang tadinya bertengger di dua koma empat kilo langsung melorot tepat ke dua koma nol kilo! Mas Arif langsung menempelkan stiker segel merah bertuliskan Ditera Ulang di badan timbangan."
     },
     {
       "id": 12,
-      "t0": 110.712,
-      "t1": 119.4,
-      "dur": 8.688,
+      "t0": 172.652,
+      "t1": 185.972,
+      "dur": 13.32,
+      "pauseAfter": 0.0,
       "text": "Bu Ningsih akhirnya tersenyum puas menenteng durian dua kilo murni, warga bersorak, dan Bang Hendra cuma bisa nutup muka menahan malu, tepat di bawah papan besar lapaknya sendiri: Timbangan Jujur Sejak Seribu Sembilan Ratus Sembilan Puluh Delapan!"
     }
   ]
