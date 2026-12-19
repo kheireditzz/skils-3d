@@ -1,8 +1,8 @@
-/**
- * Mix 1.00x NATURAL Google AI Studio Charon ("The Master Storyteller") voiceover
- * + original tension bed (-20 dB, ducked on suspense!) + synced foley SFX (-12 dB)
- * Total: 186.62s (3m 06s) — ZERO speedup, dramatic Ricks Clips breath pauses (0.42–0.65s).
- */
+"""
+Mix 1.00x NATURAL Google AI Studio Charon ("The Master Storyteller") voiceover
++ original tension bed (-20 dB, ducked on suspense!) + synced foley SFX (-12 dB)
+Total: 186.62s (3m 06s) — ZERO speedup, dramatic Ricks Clips breath pauses (0.42–0.65s).
+"""
 import math
 import random
 import struct
