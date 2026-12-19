@@ -258,6 +258,7 @@ export interface PlumpPoseOpts {
   propClipboard?: boolean;
   propBag?: boolean;
   propSeal?: boolean;
+  gestureWhisper?: boolean; // hand cupped beside mouth leaning inward (animasi bisik!)
   talk?: number;
   viseme?: 0 | 1 | 2 | 3; // Real audio-driven mouth shape: 0=closed, 1=small, 2=open A, 3=round O/U
   tilt?: number;
@@ -304,7 +305,9 @@ export function paintPlumpRole(
 
   const headY = -354;
   const lh: [number, number] = opts.lh ?? [-104, -172 - armSwing];
-  const rh: [number, number] = opts.rh ?? [104, -182 + armSwing];
+  const rh: [number, number] = opts.gestureWhisper
+    ? [38, -318] // cupped hand raised beside mouth for crisp whisper acting!
+    : opts.rh ?? [104, -182 + armSwing];
 
   drawPlumpArm(g, -74, -258, lh[0], lh[1], cfg.top, skinColor, -1);
 
@@ -448,6 +451,19 @@ export function paintPlumpRole(
     g.strokeRect(-20, -14, 40, 26);
     g.fillStyle = '#C92A2A';
     g.fillRect(-16, -9, 32, 6);
+    g.restore();
+  }
+  if (opts.gestureWhisper) {
+    // Subtle cupped-hand whisper sound arcs next to mouth
+    g.save();
+    g.strokeStyle = '#FFFFFF';
+    g.lineWidth = 4;
+    g.globalAlpha = 0.78;
+    for (let r = 0; r < 2; r++) {
+      g.beginPath();
+      g.arc(62 + r * 14, headY + 26, 12 + r * 10, -0.55, 0.55);
+      g.stroke();
+    }
     g.restore();
   }
 

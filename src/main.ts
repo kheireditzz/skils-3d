@@ -442,12 +442,14 @@ function applyTimelineAt(tRaw: number) {
     actorVisible.slamet = false;
     actorPos.ningsih = [-0.62, 0.08, -0.42];
     actorPos.hendra = [0.68, 0.08, -0.44];
+    const shrug = t >= 41.2;
     poses.hendra = {
       expr: 'smirk',
-      propDurian: true,
+      propDurian: !shrug,
       viseme: vAt(37.2, 44.6),
-      rh: [96, -235 + Math.sin(t * 3.8) * 10],
-      lh: [-94, -196],
+      rh: shrug ? [116, -246] : [96, -235 + Math.sin(t * 3.8) * 10],
+      lh: shrug ? [-116, -246] : [-94, -196],
+      tilt: shrug ? Math.sin(t * 6) * 0.045 : 0,
       headTurn: -0.35,
     };
     poses.ningsih = { expr: 'stern', propBag: true, headTurn: 0.5, rh: [74, -200], lh: [-102, -168] };
@@ -497,12 +499,15 @@ function applyTimelineAt(tRaw: number) {
     actorVisible.slamet = false;
     actorPos.ningsih = [-0.46, 0.08, -0.42];
     actorPos.hendra = [0.74, 0.08, -0.45];
+    const whispering = t >= 96.6 && t <= 104.2;
     clothPeelP = smooth((t - 99.5) / 3.4);
     poses.ningsih = {
       expr: 'smirk',
-      propKey: true,
+      propKey: !whispering,
       propBag: true,
+      gestureWhisper: whispering,
       viseme: vAt(96.8, 104.1),
+      tilt: whispering ? 0.095 : 0,
       rh: [108, -280],
     };
     poses.hendra = { expr: t < 98.5 ? 'curious' : 'nervous', headTurn: -0.5 };
@@ -580,6 +585,7 @@ function applyTimelineAt(tRaw: number) {
     poses.arif = { expr: 'smile', propClipboard: true, rh: [104, -220] };
     poses.slamet = {
       expr: 'laugh',
+      gestureWhisper: t >= 176.5 && t <= 180.5,
       jumpY: Math.abs(Math.sin(t * 7.2)) * 12,
       lh: [-110, -290 + Math.sin(t * 8) * 18],
       rh: [110, -290 - Math.sin(t * 8) * 18],
