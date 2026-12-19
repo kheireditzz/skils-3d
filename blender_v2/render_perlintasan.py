@@ -308,7 +308,7 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
                 u = puff_t / 0.90
                 ang = (pi / len(assets["puffs"])) * math.tau
                 po.location = (p_center[0] + math.cos(ang) * u * 0.65, p_center[1] + math.sin(ang) * u * 0.55, p_center[2] + math.sin(u * math.pi) * 0.28)
-                s_pf = max(0.01, (1.0 - u) * 0.85)
+                s_pf = max(0.01, (1.0 - u) * 0.34)
                 po.scale = (s_pf, s_pf, s_pf)
             else:
                 po.location = (0, 0, -20)
@@ -355,30 +355,36 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
             raka.root.location.y = lerp(-4.2, -2.35, wp)
             dina.root.location.y = lerp(-4.35, -2.42, wp)
             bimo.root.location.y = lerp(-4.4, -2.46, wp)
-            wa = 1.0 if wp < 0.96 else 0.0
-            raka.set_walk(t * 6.5, wa, 0.06)
-            dina.set_walk(t * 6.5 + 1.2, wa, 0.05)
-            bimo.set_walk(t * 6.5 + 2.4, wa, 0.06)
+            # Smooth natural deceleration into standing pose (zero snap stop!)
+            wa = max(0.0, min(1.0, (1.0 - wp) / 0.18))
+            if wa > 0.02:
+                raka.set_walk(t * 6.5, wa, 0.06)
+                dina.set_walk(t * 6.5 + 1.2, wa, 0.05)
+                bimo.set_walk(t * 6.5 + 2.4, wa, 0.06)
+            else:
+                raka.set_idle_breathe(t, 0.2, 'calm')
+                dina.set_idle_breathe(t, 1.4, 'calm')
+                bimo.set_idle_breathe(t, 2.7, 'calm')
             phone_attached = dina.hand_r_anchor
         elif t < 8.10:
-            dina.set_hold_phone(); d_expr = 'happy'
-            raka.reset_rot(); raka.head.rotation_euler = (0, 0, -0.45)
-            bimo.reset_rot(); bimo.head.rotation_euler = (0, 0, -0.45)
+            dina.set_hold_phone(t, 1.4); d_expr = 'happy'
+            raka.set_idle_breathe(t, 0.2, 'calm'); raka.head.rotation_euler.z += -0.42
+            bimo.set_idle_breathe(t, 2.7, 'calm'); bimo.head.rotation_euler.z += -0.42
             phone_attached = dina.hand_r_anchor
         elif t < 12.20:
-            raka.reset_rot(); r_expr = 'serious'; raka.head.rotation_euler = (0, 0, 0.45)
-            dina.set_hold_phone(); d_expr = 'shock'
-            bimo.reset_rot(); b_expr = 'shock'
+            raka.set_idle_breathe(t, 0.2, 'serious'); r_expr = 'serious'; raka.head.rotation_euler.z += 0.42
+            dina.set_hold_phone(t, 1.4); d_expr = 'shock'
+            bimo.set_idle_breathe(t, 2.7, 'shock'); b_expr = 'shock'
             phone_attached = dina.hand_r_anchor
         elif t < 14.30:
-            bimo.set_panic_wave(t); b_expr = 'panic'
-            dina.set_hold_phone(); d_expr = 'panic'
-            raka.reset_rot(); r_expr = 'serious'
+            bimo.set_panic_wave(t, 2.7); b_expr = 'panic'
+            dina.set_hold_phone(t, 1.4); d_expr = 'panic'
+            raka.set_idle_breathe(t, 0.2, 'serious'); r_expr = 'serious'
             phone_attached = dina.hand_r_anchor
         elif t < 18.80:
-            dina.set_panic_wave(t * 0.5); d_expr = 'panic'
-            bimo.set_panic_wave(t * 0.8); b_expr = 'panic'
-            raka.reset_rot(); r_expr = 'shock'
+            dina.set_panic_wave(t * 0.85, 1.4); d_expr = 'panic'
+            bimo.set_panic_wave(t * 0.95, 2.7); b_expr = 'panic'
+            raka.set_idle_breathe(t, 0.2, 'shock'); r_expr = 'shock'
             fly = max(0.0, min(1.0, (t - 14.85) / 1.55))
             if fly < 1.0:
                 ph_loc = Vector((lerp(0.84, 0.35, fly), lerp(-2.25, 0.0, fly), lerp(1.18, 0.175, fly) + math.sin(fly * math.pi) * 1.35))
@@ -389,33 +395,34 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
                 ph_loc = Vector((0.35, 0.0, 0.175 + hop))
                 ph_rot = (0.0, 0.0, 0.42)
         elif t < 22.00:
-            dina.set_panic_wave(t * 0.4); d_expr = 'cry'
-            bimo.reset_rot(); b_expr = 'panic'
-            raka.reset_rot(); r_expr = 'serious'
+            dina.set_panic_wave(t * 0.65, 1.4); d_expr = 'cry'
+            bimo.set_idle_breathe(t, 2.7, 'panic'); b_expr = 'panic'
+            raka.set_idle_breathe(t, 0.2, 'serious'); r_expr = 'serious'
         elif t < 24.45:
-            raka.reset_rot(); r_expr = 'serious'; raka.root.location.y = -2.18
-            raka.sh_r.rotation_euler = (-0.75, 0, -0.45)
-            dina.reset_rot(); d_expr = 'panic'
-            bimo.reset_rot(); b_expr = 'shock'
+            raka.set_idle_breathe(t, 0.2, 'serious'); r_expr = 'serious'; raka.root.location.y = -2.18
+            raka.sh_r.rotation_euler = (-0.75 + math.sin(t * 3.0) * 0.04, -0.08, -0.42)
+            raka.el_r.rotation_euler = (-0.35, 0, 0)
+            dina.set_idle_breathe(t, 1.4, 'panic'); d_expr = 'panic'
+            bimo.set_idle_breathe(t, 2.7, 'shock'); b_expr = 'shock'
         elif t < 29.00:
             # Raka SPRINTS forward past gate straight onto the rails! Dina & Bimo TURN to face Raka!
             run = smooth((t - 25.0) / 3.2)
             raka.root.location = (lerp(0.0, 0.28, run), lerp(-2.18, -0.35, run), lerp(0.0, 0.18, run))
             raka.root.rotation_euler = (0, 0, math.pi) # Face north (+Y) toward phone/rails!
-            raka.set_walk(t * 14.5, 1.0, 0.22)
+            raka.set_walk(t * 14.5, max(0.35, min(1.0, (1.0 - run) / 0.12 + 0.35)), 0.22)
             r_expr = 'serious'
             dina.root.rotation_euler = (0, 0, math.radians(-155))  # Turn toward Raka on rails!
             bimo.root.rotation_euler = (0, 0, math.radians(150))   # Turn toward Raka on rails!
-            dina.set_panic_wave(t * 0.6); d_expr = 'panic'
-            bimo.set_panic_wave(t * 0.9); b_expr = 'panic'
+            dina.set_panic_wave(t * 0.85, 1.4); d_expr = 'panic'
+            bimo.set_panic_wave(t * 0.95, 2.7); b_expr = 'panic'
         elif t < 31.45:
             raka.root.location = (0.28, -0.35, 0.25)
             raka.root.rotation_euler = (0, 0, math.pi)
-            raka.set_crouch_grab(0.35); r_expr = 'serious'
+            raka.set_crouch_grab(0.35 + math.sin(t * 4.0) * 0.03); r_expr = 'serious'
             dina.root.rotation_euler = (0, 0, math.radians(-155))
             bimo.root.rotation_euler = (0, 0, math.radians(150))
-            bimo.set_panic_wave(t * 1.1); b_expr = 'panic'
-            dina.set_panic_wave(t * 0.6); d_expr = 'cry'
+            bimo.set_panic_wave(t * 1.05, 2.7); b_expr = 'panic'
+            dina.set_panic_wave(t * 0.72, 1.4); d_expr = 'cry'
         elif t < 36.35:
             # HERO ACTION: REAL 3D CROUCH (JONGKOK) TO GRAB PHONE -> EXPLOSIVE BACKWARD LEAP (MELOMPAT)!
             grab_p = smooth((t - 31.45) / 0.85)
@@ -439,29 +446,29 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
                 dina.root.rotation_euler = (0, 0, lerp(math.radians(-155), math.radians(-35), leap_p))
                 bimo.root.rotation_euler = (0, 0, lerp(math.radians(150), math.radians(35), leap_p))
             if leap_p <= 0.001:
-                dina.set_panic_wave(t * 0.6); d_expr = 'panic'
-                bimo.set_panic_wave(t * 0.9); b_expr = 'panic'
+                dina.set_panic_wave(t * 0.80, 1.4); d_expr = 'panic'
+                bimo.set_panic_wave(t * 0.95, 2.7); b_expr = 'panic'
             else:
-                dina.reset_rot(); d_expr = 'shock' if leap_p > 0.6 else 'cry'
-                bimo.reset_rot(); b_expr = 'shock' if leap_p > 0.6 else 'panic'
+                dina.set_idle_breathe(t, 1.4, 'shock'); d_expr = 'shock' if leap_p > 0.6 else 'cry'
+                bimo.set_idle_breathe(t, 2.7, 'shock'); b_expr = 'shock' if leap_p > 0.6 else 'panic'
         elif t < 40.25:
             # Train blasts right in front of them!
-            raka.reset_rot(); r_expr = 'shock'
+            raka.set_idle_breathe(t, 0.2, 'shock'); r_expr = 'shock'
             phone_attached = raka.hand_r_anchor
-            dina.reset_rot(); d_expr = 'panic'
-            bimo.reset_rot(); b_expr = 'panic'
+            dina.set_idle_breathe(t, 1.4, 'panic'); d_expr = 'panic'
+            bimo.set_idle_breathe(t, 2.7, 'panic'); b_expr = 'panic'
         else:
             # Safe relief finale! Raka hands glowing phone back to Dina!
             received = t >= 42.15
-            raka.reset_rot(); r_expr = 'confident'
+            raka.set_idle_breathe(t, 0.2, 'calm'); r_expr = 'confident'
             if not received:
-                raka.set_hold_phone()
+                raka.set_hold_phone(t, 0.2)
                 phone_attached = raka.hand_r_anchor
-            dina.reset_rot(); d_expr = 'happy' if received else 'smile'
+            dina.set_idle_breathe(t, 1.4, 'calm'); d_expr = 'happy' if received else 'smile'
             if received:
-                dina.set_hold_phone()
+                dina.set_hold_phone(t, 1.4)
                 phone_attached = dina.hand_r_anchor
-            bimo.reset_rot(); b_expr = 'smile'
+            bimo.set_idle_breathe(t, 2.7, 'calm'); b_expr = 'smile'
 
         # Update phone world position
         if phone_attached is not None:

@@ -401,65 +401,124 @@ class Char3DRig:
             patch.keyframe_insert("hide_render", frame=f)
             patch.keyframe_insert("hide_viewport", frame=f)
 
+    def set_idle_breathe(self, t=0.0, seed=0.0, mood='calm'):
+        """Natural alive human idle: breathing chest, subtle weight shift, relaxed arms, gentle head sway!"""
+        self.reset_rot()
+        ph = t * 2.1 + seed
+        br = math.sin(ph)
+        sw = math.sin(t * 0.95 + seed * 1.7)
+        tense = 1.6 if mood in ('shock', 'panic', 'cry') else (1.15 if mood == 'serious' else 1.0)
+        self.pelvis.location.z = self.pelvis_rest_z + br * 0.010 * tense
+        self.pelvis.location.x = sw * 0.014
+        # Slight torso breath lift + subtle weight-shift roll
+        self.torso.rotation_euler = (0.02 + br * 0.024 * tense, sw * 0.022, sw * 0.035)
+        # Head counter-stabilizes naturally with tiny curious nod
+        self.head.rotation_euler = (-br * 0.018, -sw * 0.016, math.sin(t * 1.3 + seed * 2.3) * 0.032)
+        # Soft relaxed arms with slight outward drape & gently bent elbows (zero robot T/I pose!)
+        if mood in ('shock', 'panic'):
+            self.sh_l.rotation_euler = (-0.28 + br * 0.04, 0.22, 0.14)
+            self.el_l.rotation_euler = (-0.58, 0, 0)
+            self.sh_r.rotation_euler = (-0.28 - br * 0.04, -0.22, -0.14)
+            self.el_r.rotation_euler = (-0.58, 0, 0)
+            self.hip_l.rotation_euler = (-0.08, 0, 0.04)
+            self.kn_l.rotation_euler = (0.14, 0, 0)
+            self.hip_r.rotation_euler = (-0.06, 0, -0.04)
+            self.kn_r.rotation_euler = (0.12, 0, 0)
+        else:
+            self.sh_l.rotation_euler = (0.04 + sw * 0.04, 0.09, 0.06)
+            self.el_l.rotation_euler = (-0.22 - abs(br) * 0.06, 0, 0)
+            self.sh_r.rotation_euler = (0.04 - sw * 0.04, -0.09, -0.06)
+            self.el_r.rotation_euler = (-0.22 - abs(br) * 0.06, 0, 0)
+            self.hip_l.rotation_euler = (-0.02 + sw * 0.02, 0, 0.02)
+            self.kn_l.rotation_euler = (max(0.0, sw * 0.04), 0, 0)
+            self.hip_r.rotation_euler = (-0.02 - sw * 0.02, 0, -0.02)
+            self.kn_r.rotation_euler = (max(0.0, -sw * 0.04), 0, 0)
+
     def set_walk(self, phase, amp=1.0, lean=0.06):
+        """Smooth organic human walk/sprint w/ hip twist, shoulder counter-twist, elbow lag & head stabilization!"""
         self.reset_rot()
         s = math.sin(phase) * amp
         c = math.cos(phase) * amp
-        self.pelvis.location.z = self.pelvis_rest_z - abs(s) * 0.045
-        # +X leans forward (-Y) in Blender right-handed Z-up!
-        self.torso.rotation_euler = (lean, 0, s * 0.10)
-        self.hip_l.rotation_euler = (-s * 0.65, 0, 0)
-        self.kn_l.rotation_euler = (max(0, c) * 0.72, 0, 0)
-        self.hip_r.rotation_euler = (s * 0.65, 0, 0)
-        self.kn_r.rotation_euler = (max(0, -c) * 0.72, 0, 0)
-        self.sh_l.rotation_euler = (s * 0.58, 0, 0.12)
-        self.el_l.rotation_euler = (-0.38 - max(0, -s) * 0.35, 0, 0)
-        self.sh_r.rotation_euler = (-s * 0.58, 0, -0.12)
-        self.el_r.rotation_euler = (-0.38 - max(0, s) * 0.35, 0, 0)
+        s_lag = math.sin(phase - 0.35) * amp
+        # Natural double-bounce vertical arc + subtle side sway
+        self.pelvis.location.z = self.pelvis_rest_z - abs(s) * 0.042 + abs(c) * 0.012 * amp
+        self.pelvis.location.x = c * 0.018 * amp
+        self.pelvis.rotation_euler = (0.0, s * 0.032, -s * 0.08)
+        # +X leans forward (-Y) in Blender right-handed Z-up; counter-twist shoulders!
+        self.torso.rotation_euler = (lean * amp + abs(c) * 0.025, -s * 0.025, s * 0.14)
+        # Head stabilizes smoothly so eyes track forward naturally
+        self.head.rotation_euler = (-lean * amp * 0.55 + c * 0.028, s * 0.018, -s * 0.06)
+        self.hip_l.rotation_euler = (-s * 0.62, 0, 0.03)
+        self.kn_l.rotation_euler = (max(0, c) * 0.74 + 0.06 * amp, 0, 0)
+        self.hip_r.rotation_euler = (s * 0.62, 0, -0.03)
+        self.kn_r.rotation_euler = (max(0, -c) * 0.74 + 0.06 * amp, 0, 0)
+        # Arms swing smoothly with slight outward clear & lagged elbow bend
+        self.sh_l.rotation_euler = (s_lag * 0.54, 0.09, 0.10)
+        self.el_l.rotation_euler = (-0.34 - max(0, -s_lag) * 0.38, 0, 0)
+        self.sh_r.rotation_euler = (-s_lag * 0.54, -0.09, -0.10)
+        self.el_r.rotation_euler = (-0.34 - max(0, s_lag) * 0.38, 0, 0)
 
     def set_crouch_grab(self, depth=1.0):
         """Real deep 3D crouch (JONGKOK) leaning FORWARD (+X!) to snatch glowing phone off ballast!"""
         self.reset_rot()
-        self.pelvis.location.z = self.pelvis_rest_z - 0.36 * depth
+        d = max(0.0, min(1.0, depth))
+        self.pelvis.location.z = self.pelvis_rest_z - 0.36 * d
         # +X bends upper torso forward toward -Y (character front); -X tilts head up to look at phone!
-        self.torso.rotation_euler = (0.72 * depth, 0, 0)
-        self.head.rotation_euler = (-0.48 * depth, 0, 0)
-        self.hip_l.rotation_euler = (-1.18 * depth, 0, 0.16)
-        self.kn_l.rotation_euler = (1.72 * depth, 0, 0)
-        self.hip_r.rotation_euler = (-0.98 * depth, 0, -0.16)
-        self.kn_r.rotation_euler = (1.52 * depth, 0, 0)
-        # Right arm reaches straight down & forward to physically grab HP off ballast!
-        self.sh_r.rotation_euler = (-1.05 * depth, 0, -0.08)
-        self.el_r.rotation_euler = (-0.18 * depth, 0, 0)
-        self.sh_l.rotation_euler = (0.34 * depth, 0, 0.36)
-        self.el_l.rotation_euler = (-0.52 * depth, 0, 0)
+        self.torso.rotation_euler = (0.72 * d, 0.04 * d, -0.10 * d)
+        self.head.rotation_euler = (-0.48 * d, -0.03 * d, 0.08 * d)
+        self.hip_l.rotation_euler = (-1.18 * d, 0, 0.16)
+        self.kn_l.rotation_euler = (1.72 * d, 0, 0)
+        self.hip_r.rotation_euler = (-0.98 * d, 0, -0.16)
+        self.kn_r.rotation_euler = (1.52 * d, 0, 0)
+        # Right arm reaches straight down & forward to physically grab HP off ballast; left counterbalances!
+        self.sh_r.rotation_euler = (-1.05 * d, -0.08 * d, -0.08)
+        self.el_r.rotation_euler = (-0.18 * d, 0, 0)
+        self.sh_l.rotation_euler = (0.38 * d, 0.22 * d, 0.34)
+        self.el_l.rotation_euler = (-0.58 * d, 0, 0)
 
     def set_leap_air(self, p):
-        """Dynamic athletic backward leap (MELOMPAT!) tucked knees & flying arms!"""
+        """Dynamic athletic leap (MELOMPAT!) with smooth takeoff -> apex tuck -> landing prep!"""
         self.reset_rot()
-        self.torso.rotation_euler = (0.28 * (1 - p), 0, 0)
-        self.hip_l.rotation_euler = (-0.88, 0, 0.14)
-        self.kn_l.rotation_euler = (1.18, 0, 0)
-        self.hip_r.rotation_euler = (-0.66, 0, -0.14)
-        self.kn_r.rotation_euler = (0.98, 0, 0)
-        self.sh_l.rotation_euler = (-1.42, 0, 0.35)
+        tuck = math.sin(p * math.pi)
+        self.torso.rotation_euler = (0.28 * (1 - p) - 0.12 * p, 0.05 * math.sin(p * math.pi * 2), 0.06 * tuck)
+        self.head.rotation_euler = (-0.12 * tuck, 0, 0)
+        self.hip_l.rotation_euler = (-0.35 - 0.62 * tuck, 0, 0.14)
+        self.kn_l.rotation_euler = (0.45 + 0.85 * tuck, 0, 0)
+        self.hip_r.rotation_euler = (-0.22 - 0.50 * tuck, 0, -0.14)
+        self.kn_r.rotation_euler = (0.35 + 0.72 * tuck, 0, 0)
+        self.sh_l.rotation_euler = (-1.38 * tuck - 0.45 * (1 - tuck), 0.32, 0.25)
         self.el_l.rotation_euler = (-0.62, 0, 0)
-        self.sh_r.rotation_euler = (-0.95, 0, -0.25)
-        self.el_r.rotation_euler = (-0.82, 0, 0)
+        self.sh_r.rotation_euler = (-0.98 * tuck - 0.35 * (1 - tuck), -0.22, -0.20)
+        self.el_r.rotation_euler = (-0.78, 0, 0)
 
-    def set_panic_wave(self, t):
+    def set_panic_wave(self, t, seed=0.0):
+        """Organic asymmetric panic wave w/ bent knees, body recoil & micro head shake!"""
         self.reset_rot()
-        w = math.sin(t * 14.0) * 0.24
-        self.torso.rotation_euler = (0.04, 0, w * 0.12)
+        wl = math.sin(t * 11.5 + seed) * 0.26
+        wr = math.sin(t * 13.2 + seed + 1.1) * 0.24
+        bounce = abs(math.sin(t * 6.5 + seed)) * 0.032
+        self.pelvis.location.z = self.pelvis_rest_z - 0.04 - bounce
+        self.torso.rotation_euler = (0.06 + math.sin(t * 5.0 + seed) * 0.04, wl * 0.08, (wl - wr) * 0.18)
+        self.head.rotation_euler = (-0.06, 0, math.sin(t * 15.0 + seed) * 0.06)
+        self.hip_l.rotation_euler = (-0.16, 0, 0.06)
+        self.kn_l.rotation_euler = (0.28 + bounce * 2.0, 0, 0)
+        self.hip_r.rotation_euler = (-0.14, 0, -0.06)
+        self.kn_r.rotation_euler = (0.24 + bounce * 2.0, 0, 0)
         # Spread arms cleanly OUTWARD so they NEVER cover the expressive face!
-        self.sh_l.rotation_euler = (-1.15, 0.72 + w, 0.0)
-        self.el_l.rotation_euler = (-0.65, 0, 0)
-        self.sh_r.rotation_euler = (-1.15, -0.72 - w, 0.0)
-        self.el_r.rotation_euler = (-0.65, 0, 0)
+        self.sh_l.rotation_euler = (-1.12 + wl * 0.35, 0.68 + wl, 0.05)
+        self.el_l.rotation_euler = (-0.62 - abs(wl) * 0.45, 0, 0)
+        self.sh_r.rotation_euler = (-1.12 + wr * 0.35, -0.68 - wr, -0.05)
+        self.el_r.rotation_euler = (-0.62 - abs(wr) * 0.45, 0, 0)
 
-    def set_hold_phone(self):
+    def set_hold_phone(self, t=0.0, seed=0.0):
+        """Alive phone holding w/ gentle breathing, screen glance & relaxed free arm!"""
         self.reset_rot()
-        self.sh_r.rotation_euler = (-0.92, 0, -0.18)
-        self.el_r.rotation_euler = (-0.85, 0, 0)
-        self.sh_l.rotation_euler = (-0.12, 0, 0.12)
-        self.el_l.rotation_euler = (-0.30, 0, 0)
+        br = math.sin(t * 2.2 + seed)
+        sw = math.sin(t * 1.1 + seed * 1.5)
+        self.pelvis.location.z = self.pelvis_rest_z + br * 0.008
+        self.torso.rotation_euler = (0.03 + br * 0.018, sw * 0.02, -0.06 + sw * 0.025)
+        self.head.rotation_euler = (0.08 + br * 0.015, -sw * 0.015, -0.08)
+        self.sh_r.rotation_euler = (-0.90 + br * 0.03, -0.06, -0.18)
+        self.el_r.rotation_euler = (-0.82 - br * 0.04, 0, 0)
+        self.sh_l.rotation_euler = (-0.08 + sw * 0.04, 0.12, 0.10)
+        self.el_l.rotation_euler = (-0.30 - abs(br) * 0.05, 0, 0)
