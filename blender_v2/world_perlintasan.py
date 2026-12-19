@@ -270,16 +270,19 @@ def build_shade_tree(name, loc, scale=1.0, seed=7, col=None, mat_bark=None, mat_
 def build_grass_tufts(col, mat_grass):
     bm = bmesh.new()
     rnd = random.Random(42)
-    for _ in range(520):
-        gx = rnd.uniform(-16.0, 16.0)
-        gy = rnd.choice([rnd.uniform(-8.0, -1.9), rnd.uniform(2.2, 6.2)])
+    # Lush dense Indonesian meadow covering foreground, sides & behind Pos Jaga (ZERO bare ground!)
+    for _ in range(1350):
+        gx = rnd.uniform(-18.0, 18.0)
+        gy = rnd.choice([rnd.uniform(-8.5, -1.9), rnd.uniform(2.15, 13.5)])
         if abs(gx) < 2.6 and -5.0 < gy < 2.2:
             continue
+        if -5.1 < gx < -1.8 and 2.2 < gy < 5.2:
+            continue  # inside Pos Jaga footprint
         for _b in range(5):
             ang = rnd.uniform(0, math.tau)
-            h = rnd.uniform(0.22, 0.52)
-            lean = rnd.uniform(0.06, 0.16)
-            w = 0.025
+            h = rnd.uniform(0.24, 0.56)
+            lean = rnd.uniform(0.06, 0.17)
+            w = 0.028
             dx, dy = math.cos(ang), math.sin(ang)
             px, py = -dy * w, dx * w
             v0 = bm.verts.new((gx + px, gy + py, 0.0))
@@ -294,6 +297,45 @@ def build_grass_tufts(col, mat_grass):
     obj = link_obj("Grass_Tufts_3D", mesh, mat=mat_grass, col=col)
     smooth_obj(obj)
     return obj
+
+def build_shrub_cluster(name, loc, scale=1.0, seed=10, col=None, mat_canopy=None):
+    """Low lush tropical shrub using rounded alpha-cutout leaf cards (fills sides & behind house!)."""
+    rnd = random.Random(seed)
+    root = bpy.data.objects.new(name, None)
+    root.location = loc
+    col.objects.link(root)
+    for ci in range(5):
+        off = Vector((rnd.uniform(-0.55, 0.55), rnd.uniform(-0.45, 0.45), rnd.uniform(0.45, 0.85))) * scale
+        rad = rnd.uniform(0.75, 1.08) * scale
+        bm = bmesh.new(); uv_l = bm.loops.layers.uv.verify()
+        v = [bm.verts.new((-rad, 0, -rad)), bm.verts.new((rad, 0, -rad)),
+             bm.verts.new((rad, 0, rad)), bm.verts.new((-rad, 0, rad))]
+        f = bm.faces.new(v)
+        for loop, uv in zip(f.loops, [(0, 0), (1, 0), (1, 1), (0, 1)]):
+            loop[uv_l].uv = uv
+        cm = bpy.data.meshes.new(f"{name}_Card_{ci}"); bm.to_mesh(cm); bm.free()
+        link_obj(f"{name}_Card_{ci}", cm, mat=mat_canopy, col=col, loc=off,
+                 rot=(rnd.uniform(-0.32, 0.32), rnd.uniform(-0.22, 0.22), rnd.uniform(0, math.tau)), parent=root)
+    return root
+
+def build_distant_house(name, loc, wall_col=(0.86, 0.82, 0.72, 1.0), roof_col=(0.58, 0.22, 0.12, 1.0), col=None):
+    """Simple cozy Indonesian village house filling background behind Pos Jaga & tracks."""
+    root = bpy.data.objects.new(name, None)
+    root.location = loc
+    col.objects.link(root)
+    mat_w = new_pbr_mat(f"Mat_{name}_W", color=wall_col, roughness=0.84)
+    mat_r = new_pbr_mat(f"Mat_{name}_R", color=roof_col, roughness=0.66)
+    mat_d = new_pbr_mat(f"Mat_{name}_D", color=(0.24, 0.15, 0.09, 1.0), roughness=0.72)
+    make_box(f"{name}_Body", (4.2, 3.2, 2.7), (0, 0, 1.35), bevel=0.03, mat=mat_w, col=col, parent=root)
+    make_box(f"{name}_Door", (0.85, 0.08, 1.8), (0.0, -1.62, 0.9), mat=mat_d, col=col, parent=root)
+    for wx in (-1.2, 1.2):
+        make_box(f"{name}_Win_{wx}", (0.75, 0.08, 0.75), (wx, -1.62, 1.5), mat=mat_d, col=col, parent=root)
+    # Correct ^ gable roof (-0.42 * side)!
+    for side in (-1, 1):
+        make_box(f"{name}_Roof_{side}", (4.65, 2.15, 0.16), (0, side * 0.95, 3.05),
+                 rot=(-0.42 * side, 0, 0), bevel=0.02, mat=mat_r, col=col, parent=root)
+    make_cyl(f"{name}_Ridge", 0.12, 4.75, segs=10, loc=(0, 0, 3.50), rot=(0, math.pi / 2, 0), mat=mat_r, col=col, parent=root)
+    return root
 
 def build_pos_jaga(col, tex_paths):
     """Multi-part Indonesian Pos Jaga 04 with overlapping curved terracotta roof tiles & barred window!"""
@@ -335,9 +377,9 @@ def build_pos_jaga(col, tex_paths):
     # Wooden side door (+X face)
     make_box("Pos_Door", (0.08, 0.86, 1.95), (1.41, -0.3, 1.20), bevel=0.01, mat=mat_wood, col=col, parent=root)
 
-    # Ribbed overlapping pitched terracotta roof (genteng waves!)
+    # Ribbed overlapping pitched terracotta roof (^ gable roof, NEVER inverted V!)
     for side in (-1, 1):
-        pitch = 0.44 * side
+        pitch = -0.44 * side
         slope_root = bpy.data.objects.new(f"Pos_RoofSlope_{side}", None)
         slope_root.location = (0, side * 0.88, 3.36)
         slope_root.rotation_euler = (pitch, 0, 0)
@@ -355,7 +397,7 @@ def build_pos_jaga(col, tex_paths):
     # Clean unobstructed PERLINTASAN 04 signboard mounted on standalone steel frame (+X side, clear of gate arm!)
     sign_mat = make_striped_image_material("Mat_Sign_P04", tex_paths.get("sign"), roughness=0.35, coat=0.4)
     sign_root = bpy.data.objects.new("Sign_Perlintasan04", None)
-    sign_root.location = (2.85, 3.15, 0.0)
+    sign_root.location = (3.45, 3.15, 0.0)
     col.objects.link(sign_root)
     for sx in (-1.05, 1.05):
         make_cyl(f"SignPost_{sx}", 0.055, 3.35, segs=12, loc=(sx, 0, 1.675), mat=mat_steel, col=col, parent=sign_root)
@@ -457,7 +499,9 @@ def build_kai_train(col):
             wx = (wi - (n_win - 1) * 0.5) * 1.88
             for wy in (-cw * 0.5 - 0.015, cw * 0.5 + 0.015):
                 make_box(f"WinFr_{c}_{wi}_{wy}", (1.36, 0.04, 0.92), (wx, wy, 2.82), bevel=0.02, mat=mat_steel, col=col, parent=car)
-                make_box(f"WinGl_{c}_{wi}_{wy}", (1.22, 0.02, 0.78), (wx, wy * 1.005, 2.82), mat=mat_interior if c > 0 else mat_glass, col=col, parent=car)
+                # Place glass/interior cleanly OUTSIDE steel frame face so warm lit windows actually show!
+                wy_out = wy + (-0.022 if wy < 0 else 0.022)
+                make_box(f"WinGl_{c}_{wi}_{wy}", (1.20, 0.02, 0.76), (wx, wy_out, 2.82), mat=mat_interior if c > 0 else mat_glass, col=col, parent=car)
 
         if c > 0:
             # Rubber gangway accordion connecting carriages!
@@ -599,11 +643,24 @@ def build_world(tex_paths):
 
     build_banana_tree("Banana_L", (-5.6, 3.2, 0.0), scale=1.22, seed=11, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
     build_banana_tree("Banana_R", (5.9, 3.3, 0.0), scale=1.18, seed=23, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
+    build_banana_tree("Banana_FarL", (-8.8, 5.2, 0.0), scale=1.28, seed=61, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
+    build_banana_tree("Banana_BackPos", (-4.8, 7.6, 0.0), scale=1.12, seed=71, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
     build_palm_tree("Palm_BackL", (-7.4, 8.2, 0.0), height=9.2, seed=17, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)
     build_palm_tree("Palm_BackC", (-0.8, 11.4, 0.0), height=10.5, seed=29, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)
     build_palm_tree("Palm_BackR", (7.6, 7.8, 0.0), height=8.8, seed=41, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)
     build_shade_tree("ShadeTree_BackL", (-11.2, 11.5, 0.0), scale=1.45, seed=31, col=col, mat_bark=mat_bark, mat_canopy=mat_canopy)
+    build_shade_tree("ShadeTree_BackPos", (-1.8, 9.6, 0.0), scale=1.28, seed=47, col=col, mat_bark=mat_bark, mat_canopy=mat_canopy)
     build_shade_tree("ShadeTree_BackR", (10.6, 10.2, 0.0), scale=1.40, seed=57, col=col, mat_bark=mat_bark, mat_canopy=mat_canopy)
+    # Lush low shrubs filling sides & behind Pos Jaga (zero empty green patches!)
+    for idx_sh, (sx, sy, sc) in enumerate([
+        (-6.2, 4.1, 1.05), (-5.0, 5.6, 1.15), (-2.2, 5.9, 1.10), (0.6, 4.8, 0.95),
+        (2.4, 4.6, 0.92), (4.8, 4.4, 1.05), (6.8, 4.9, 1.18), (-8.5, 2.9, 1.10),
+        (8.4, 2.8, 1.15), (-4.2, -3.8, 0.90), (4.6, -3.6, 0.95),
+    ]):
+        build_shrub_cluster(f"Shrub_{idx_sh}", (sx, sy, 0.0), scale=sc, seed=200 + idx_sh, col=col, mat_canopy=mat_canopy)
+    # Cozy distant Indonesian village houses in background behind tracks & Pos Jaga
+    build_distant_house("House_BackL", (-10.2, 13.8, 0.0), (0.88, 0.84, 0.72, 1.0), (0.60, 0.22, 0.12, 1.0), col=col)
+    build_distant_house("House_BackC", (4.8, 13.2, 0.0), (0.78, 0.86, 0.82, 1.0), (0.56, 0.24, 0.14, 1.0), col=col)
     build_grass_tufts(col, mat_grass_3d)
 
     # 6) Utility poles + sagging power lines overhead
@@ -671,11 +728,11 @@ def build_world(tex_paths):
     sw_m = bpy.data.meshes.new("FX_Sweat"); bm_sw.to_mesh(sw_m); bm_sw.free()
     sweat = link_obj("FX_Sweat", sw_m, mat=mat_sw, col=col, loc=(0, 0, -20)); smooth_obj(sweat)
 
-    # 3D Dust puffs (phone landing / Raka jump escape)
-    mat_dust = new_pbr_mat("Mat_DustPuff", color=(0.86, 0.80, 0.70, 1.0), roughness=0.92)
+    # 3D Dust puffs (smaller soft puffs — phone landing / Raka jump escape)
+    mat_dust = new_pbr_mat("Mat_DustPuff", color=(0.88, 0.83, 0.74, 1.0), roughness=0.95)
     puffs = []
     for pi in range(8):
-        bm_p = bmesh.new(); bmesh.ops.create_icosphere(bm_p, subdivisions=2, radius=0.12)
+        bm_p = bmesh.new(); bmesh.ops.create_icosphere(bm_p, subdivisions=2, radius=0.075)
         pm = bpy.data.meshes.new(f"DustPuff_{pi}"); bm_p.to_mesh(pm); bm_p.free()
         po = link_obj(f"DustPuff_{pi}", pm, mat=mat_dust, col=col, loc=(0, 0, -20)); smooth_obj(po)
         puffs.append(po)

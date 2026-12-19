@@ -308,6 +308,7 @@ def make_alpha_cutout_material(name, png_path, roughness=0.34, coat=0.35, sss=0.
         bsdf = nt.nodes.get("Principled BSDF")
         img = nt.nodes.new("ShaderNodeTexImage")
         img.image = bpy.data.images.load(os.path.abspath(png_path), check_existing=True)
+        img.extension = 'CLIP'
         nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
         nt.links.new(img.outputs["Alpha"], bsdf.inputs["Alpha"])
     try:

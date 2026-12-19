@@ -44,26 +44,26 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # 20 Rapid Ricks-Clips Two-Speed Compositions (~2.2s avg, scale jumps + Dutch roll + heavy DOF!)
 # Tuple: (id, t0, t1, lens_mm, cam_start->end, look_start->end, roll_a_deg, roll_b_deg, fstop)
 SHOTS = [
-    (1,  0.00,  2.60, 30, [(-5.8, -9.6, 5.6), (-1.4, -7.2, 3.0)], [(0.0, 0.8, 1.4), (0.0, -2.5, 1.2)],   -3.6,  1.2, 5.6),
-    (2,  2.60,  5.25, 36, [(-1.4, -6.2, 2.0), (0.85, -5.3, 1.55)],[(0.0, -2.8, 1.2), (0.1, -2.3, 1.25)],   1.8, -1.2, 4.0),
+    (1,  0.00,  2.60, 26, [(-2.6, -11.4, 3.8), (-0.8, -9.2, 2.7)], [(0.0, 0.8, 1.55), (0.0, -1.2, 1.35)], -1.8,  0.8, 6.4),
+    (2,  2.60,  5.25, 34, [(-1.4, -6.8, 2.0), (0.85, -5.8, 1.55)],[(0.0, -2.5, 1.2), (0.1, -2.3, 1.25)],   1.8, -1.2, 4.0),
     (3,  5.25,  8.10, 48, [(2.3, -4.9, 1.68), (1.15, -4.15, 1.5)],[(0.85, -2.4, 1.28),(0.85, -2.4, 1.32)], 1.6, -1.4, 2.2),
     (4,  8.10, 10.15, 34, [(-3.6, -5.1, 1.25),(-1.9, -4.6, 1.95)],[(-1.9, -1.6, 1.9), (-1.5, -1.6, 2.2)],-2.4,  2.0, 3.2),
-    (5, 10.15, 12.20, 36, [(-1.8, -4.9, 1.85),(0.4, -5.1, 1.65)], [(-0.2, -1.6, 1.35),(0.3, -1.6, 1.2)],  1.4, -1.8, 4.0),
+    (5, 10.15, 12.20, 34, [(-1.6, -6.0, 1.85),(0.4, -5.9, 1.65)], [(-0.1, -1.8, 1.35),(0.2, -1.8, 1.2)],  1.4, -1.8, 4.0),
     (6, 12.20, 14.30, 50, [(-2.3, -4.7, 1.58),(-1.1, -4.05, 1.48)],[(-0.88,-2.45,1.32),(-0.88,-2.45,1.36)],2.6,-2.0, 2.0),
     (7, 14.30, 16.55, 38, [(2.7, -3.7, 1.95), (1.6, -2.15, 0.95)],[(0.8, -2.0, 1.15), (0.4, -0.2, 0.4)], -2.8,  2.2, 3.5),
     (8, 16.55, 18.80, 52, [(1.35, -1.65, 0.72),(0.88, -1.22, 0.56)],[(0.35, 0.0, 0.24),(0.35, 0.0, 0.22)],1.4, -1.2, 2.2),
     (9, 18.80, 20.45, 50, [(1.95, -4.2, 1.62),(1.15, -3.85, 1.52)],[(0.85, -2.4, 1.34),(0.85, -2.4, 1.36)],-2.2, 2.0, 2.0),
-    (10,20.45, 22.00, 38, [(1.4, -5.1, 1.55), (0.3, -4.6, 1.68)], [(0.3, -1.8, 1.05), (0.2, -0.8, 0.8)],  1.6, -1.4, 3.2),
-    (11,22.00, 24.45, 48, [(-1.05,-4.35, 1.32),(0.25, -3.85, 1.46)],[(0.0, -2.35, 1.38),(0.05,-2.25,1.42)],-1.8, 1.4, 2.0),
-    (12,24.45, 26.85, 34, [(4.4, -4.5, 2.05), (3.1, -3.5, 1.55)], [(-3.2, 0.0, 1.45), (-1.4, 0.0, 1.2)], 2.2, -1.8, 4.5),
-    (13,26.85, 29.00, 38, [(2.8, -3.1, 1.45), (1.9, -2.2, 1.25)], [(0.15, -0.8, 1.15),(0.25, -0.2, 1.0)],-2.0,  1.6, 3.2),
-    (14,29.00, 31.45, 44, [(-1.85,-4.95, 1.58),(0.65, -4.7, 1.52)],[(-0.2, -2.4, 1.32),(0.2, -2.4, 1.35)],-3.2, 2.8, 2.2),
-    (15,31.45, 33.45, 33, [(2.95, -2.05, 1.38), (2.25, -1.65, 1.08)],[(0.28, -0.25, 0.72),(0.30, -0.15, 0.56)],2.4,-1.8, 2.8),
-    (16,33.45, 36.35, 35, [(2.7, -2.9, 1.25), (2.2, -4.75, 1.72)], [(0.22, -0.5, 0.85),(0.0, -2.1, 1.22)],-2.8, 2.2, 3.5),
-    (17,36.35, 38.30, 28, [(3.8, -3.9, 1.45), (2.8, -4.7, 1.62)], [(-0.9, 0.1, 1.65), (0.1, 0.1, 1.55)],  2.4, -2.0, 4.0),
-    (18,38.30, 40.25, 30, [(2.5, -4.9, 1.62), (1.5, -5.4, 1.78)], [(0.2, -0.3, 1.5), (0.35, -1.2, 1.38)],-2.0,  1.4, 3.6),
-    (19,40.25, 42.35, 42, [(-0.4, -5.0, 1.55), (0.35, -4.75, 1.58)],[(0.25, -2.2, 1.32),(0.35,-2.2,1.34)],-1.2, 1.0, 2.4),
-    (20,42.35, 44.53, 34, [(0.35, -5.2, 1.65), (1.05, -7.2, 2.4)], [(0.2, -1.8, 1.38), (0.6, 0.6, 1.72)], -0.8, 1.4, 5.6),
+    (10,20.45, 22.00, 36, [(1.6, -6.0, 1.60), (0.4, -5.4, 1.68)], [(0.2, -1.8, 1.05), (0.2, -0.8, 0.8)],  1.6, -1.4, 3.2),
+    (11,22.00, 24.45, 42, [(-1.05,-5.2, 1.38),(0.25, -4.6, 1.48)],[(0.0, -2.35, 1.38),(0.05,-2.25,1.42)],-1.8, 1.4, 2.0),
+    (12,24.45, 26.85, 32, [(4.6, -5.6, 2.15), (3.2, -4.4, 1.60)], [(-2.4, -0.5, 1.35), (-1.1, -0.3, 1.2)], 2.0, -1.6, 4.5),
+    (13,26.85, 29.00, 34, [(3.2, -4.8, 1.65), (2.2, -3.8, 1.45)], [(0.05, -1.3, 1.15),(0.15, -0.8, 1.0)],-2.0,  1.6, 3.2),
+    (14,29.00, 31.45, 34, [(-2.4, -6.4, 1.78),(0.65, -6.1, 1.68)],[(-0.1, -2.0, 1.32),(0.15, -1.8, 1.35)],-2.6, 2.2, 2.8),
+    (15,31.45, 33.45, 28, [(3.8, -5.4, 1.85), (2.8, -4.4, 1.55)], [(0.10, -1.35, 0.95),(0.12, -1.15, 0.85)], 1.6, -1.2, 4.0),
+    (16,33.45, 36.35, 30, [(3.2, -5.2, 1.55), (2.4, -6.0, 1.85)], [(0.15, -1.2, 0.95),(0.0, -2.1, 1.22)],-2.2, 1.8, 4.0),
+    (17,36.35, 38.30, 26, [(4.2, -6.8, 1.85), (2.8, -7.2, 1.95)], [(-0.4, -0.8, 1.45), (0.0, -1.0, 1.40)],  1.6, -1.4, 4.8),
+    (18,38.30, 40.25, 26, [(2.8, -7.2, 1.88), (1.8, -7.4, 1.95)], [(0.05, -1.2, 1.40), (0.10, -1.4, 1.35)],-1.6,  1.2, 4.5),
+    (19,40.25, 42.35, 38, [(-0.4, -5.8, 1.58), (0.35, -5.4, 1.58)],[(0.15, -2.2, 1.32),(0.25,-2.2,1.34)],-1.2, 1.0, 2.8),
+    (20,42.35, 44.53, 30, [(0.35, -6.8, 1.75), (1.05, -8.4, 2.5)], [(0.1, -1.8, 1.38), (0.4, 0.4, 1.72)], -0.8, 1.4, 5.6),
 ]
 
 def two_speed(x):
@@ -182,8 +182,8 @@ def setup_sky_and_render(scene, tex_paths):
         scene.render.engine = 'CYCLES'
         scene.cycles.samples = SAMPLES
         scene.cycles.use_adaptive_sampling = True
-        scene.cycles.adaptive_threshold = 0.055
-        scene.cycles.max_bounces = 6
+        scene.cycles.adaptive_threshold = float(os.environ.get("ADAPTIVE_THR", "0.055"))
+        scene.cycles.max_bounces = int(os.environ.get("MAX_BOUNCES", "6"))
         scene.cycles.diffuse_bounces = 3
         scene.cycles.glossy_bounces = 3
         scene.cycles.transmission_bounces = 4
@@ -308,7 +308,7 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
                 u = puff_t / 0.90
                 ang = (pi / len(assets["puffs"])) * math.tau
                 po.location = (p_center[0] + math.cos(ang) * u * 0.65, p_center[1] + math.sin(ang) * u * 0.55, p_center[2] + math.sin(u * math.pi) * 0.28)
-                s_pf = max(0.01, (1.0 - u) * 1.3)
+                s_pf = max(0.01, (1.0 - u) * 0.85)
                 po.scale = (s_pf, s_pf, s_pf)
             else:
                 po.location = (0, 0, -20)
@@ -398,18 +398,22 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
             dina.reset_rot(); d_expr = 'panic'
             bimo.reset_rot(); b_expr = 'shock'
         elif t < 29.00:
-            # Raka SPRINTS forward past gate straight onto the rails!
+            # Raka SPRINTS forward past gate straight onto the rails! Dina & Bimo TURN to face Raka!
             run = smooth((t - 25.0) / 3.2)
             raka.root.location = (lerp(0.0, 0.28, run), lerp(-2.18, -0.35, run), lerp(0.0, 0.18, run))
             raka.root.rotation_euler = (0, 0, math.pi) # Face north (+Y) toward phone/rails!
             raka.set_walk(t * 14.5, 1.0, 0.22)
             r_expr = 'serious'
+            dina.root.rotation_euler = (0, 0, math.radians(-155))  # Turn toward Raka on rails!
+            bimo.root.rotation_euler = (0, 0, math.radians(150))   # Turn toward Raka on rails!
             dina.set_panic_wave(t * 0.6); d_expr = 'panic'
             bimo.set_panic_wave(t * 0.9); b_expr = 'panic'
         elif t < 31.45:
             raka.root.location = (0.28, -0.35, 0.25)
             raka.root.rotation_euler = (0, 0, math.pi)
             raka.set_crouch_grab(0.35); r_expr = 'serious'
+            dina.root.rotation_euler = (0, 0, math.radians(-155))
+            bimo.root.rotation_euler = (0, 0, math.radians(150))
             bimo.set_panic_wave(t * 1.1); b_expr = 'panic'
             dina.set_panic_wave(t * 0.6); d_expr = 'cry'
         elif t < 36.35:
@@ -423,6 +427,8 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
                 r_expr = 'serious'
                 if t >= 32.85:
                     phone_attached = raka.hand_r_anchor
+                dina.root.rotation_euler = (0, 0, math.radians(-155))
+                bimo.root.rotation_euler = (0, 0, math.radians(150))
             else:
                 arc = math.sin(leap_p * math.pi) * 0.85
                 raka.root.location = (lerp(0.28, 0.0, leap_p), lerp(-0.35, -2.35, leap_p), lerp(0.25, 0.0, leap_p) + arc)
@@ -430,8 +436,14 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
                 raka.set_leap_air(leap_p)
                 r_expr = 'shock'
                 phone_attached = raka.hand_r_anchor
-            dina.reset_rot(); d_expr = 'shock' if leap_p > 0.6 else 'cry'
-            bimo.reset_rot(); b_expr = 'shock' if leap_p > 0.6 else 'panic'
+                dina.root.rotation_euler = (0, 0, lerp(math.radians(-155), math.radians(-35), leap_p))
+                bimo.root.rotation_euler = (0, 0, lerp(math.radians(150), math.radians(35), leap_p))
+            if leap_p <= 0.001:
+                dina.set_panic_wave(t * 0.6); d_expr = 'panic'
+                bimo.set_panic_wave(t * 0.9); b_expr = 'panic'
+            else:
+                dina.reset_rot(); d_expr = 'shock' if leap_p > 0.6 else 'cry'
+                bimo.reset_rot(); b_expr = 'shock' if leap_p > 0.6 else 'panic'
         elif t < 40.25:
             # Train blasts right in front of them!
             raka.reset_rot(); r_expr = 'shock'
@@ -499,7 +511,33 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path), relative_remap=False)
     print(f"SAVED {blend_path} (packed textures!)")
 
-    if MODE == 'STILLS':
+    if MODE == 'SHOWCASE2':
+        # Exactly 2 ultra-clear PNG showcase images containing ALL characters, world, train & actions!
+        stills_dir = OUT_DIR / "stills"
+        stills_dir.mkdir(parents=True, exist_ok=True)
+        cam = scene.camera
+        cam_d = cam.data
+        def _snap(out_name, fnum, cp, lp, lens, fstop=7.1):
+            scene.frame_set(fnum)
+            cam.location = Vector(cp)
+            rot_q = (Vector(lp) - Vector(cp)).to_track_quat('-Z', 'Y')
+            cam.rotation_euler = rot_q.to_euler()
+            cam_d.lens = lens
+            cam_d.dof.use_dof = True
+            cam_d.dof.focus_distance = (Vector(lp) - Vector(cp)).length
+            cam_d.dof.aperture_fstop = fstop
+            out_p = stills_dir / out_name
+            scene.render.filepath = str(out_p)
+            bpy.ops.render.render(write_still=True)
+            print(f"SHOWCASE {out_name} @ frame {fnum}")
+
+        # 1) Full World Establishing: ALL 3 characters (stickman upgrade + pants + sneakers) + Pos Jaga ^ roof
+        #    + clear PERLINTASAN 04 sign + banana/palm/round shade trees + shrubs/grass/village houses + sky!
+        _snap("showcase_01_full_world.png", 1, (0.0, -12.8, 3.2), (0.0, 0.2, 1.65), 22, fstop=8.0)
+        # 2) Full Action Hero: Raka crouch forward (+X) grabbing glowing phone on rails,
+        #    Dina & Bimo turning toward Raka in panic, KAI train nose (-5.0) + closed gate + red sirens!
+        _snap("showcase_02_all_chars_action.png", 800, (4.6, -6.6, 2.05), (-1.0, -0.5, 1.25), 22, fstop=6.3)
+    elif MODE == 'STILLS':
         stills_dir = OUT_DIR / "stills"
         stills_dir.mkdir(parents=True, exist_ok=True)
         num_stills = int(os.environ.get("NUM_STILLS", "0") or "0")

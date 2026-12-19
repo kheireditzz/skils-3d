@@ -100,20 +100,23 @@ def gen_palm_frond(out_p: Path):
     im.save(out_p)
 
 def gen_bush_cluster(out_p: Path):
-    """Organic alpha-cutout tropical leaf cluster sprig for branching shade trees!"""
+    """Organic circular alpha-cutout tropical leaf cluster sprig (strictly round, zero square edge!)."""
     from PIL import Image, ImageDraw
     S = 512
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     rnd = random.Random(53)
-    for _ in range(95):
+    for _ in range(125):
         ang = rnd.uniform(0, math.tau)
-        dist = (rnd.random() ** 0.6) * 185
+        dist = (rnd.random() ** 0.65) * 155
         lx = S * 0.5 + math.cos(ang) * dist
         ly = S * 0.5 + math.sin(ang) * dist
         la = rnd.uniform(0, math.tau)
-        l_len = rnd.uniform(34, 62)
-        l_w = l_len * rnd.uniform(0.38, 0.55)
+        l_len = rnd.uniform(28, 52)
+        l_w = l_len * rnd.uniform(0.42, 0.58)
+        # Keep every leaf well inside safe circle (radius <= 228) so ZERO clipping!
+        if math.hypot(lx - S * 0.5, ly - S * 0.5) + l_len * 0.5 > 228:
+            continue
         dx, dy = math.cos(la), math.sin(la)
         px, py = -dy, dx
         poly = [
@@ -122,10 +125,10 @@ def gen_bush_cluster(out_p: Path):
             (lx + dx * l_len * 0.5, ly + dy * l_len * 0.5),
             (lx - px * l_w, ly - py * l_w),
         ]
-        shade = rnd.uniform(0.65, 1.25)
-        col = (int(min(255, 42 * shade)), int(min(255, 118 * shade)), int(min(255, 32 * shade)), 255)
+        shade = rnd.uniform(0.68, 1.24)
+        col = (int(min(255, 42 * shade)), int(min(255, 128 * shade)), int(min(255, 32 * shade)), 255)
         d.polygon(poly, fill=col)
-        d.line([poly[0], poly[2]], fill=(int(min(255, 86 * shade)), int(min(255, 165 * shade)), 46, 230), width=1)
+        d.line([poly[0], poly[2]], fill=(int(min(255, 90 * shade)), int(min(255, 178 * shade)), 48, 225), width=1)
     im.save(out_p)
 
 def gen_cloudy_blue_sky(out_p: Path):
@@ -137,17 +140,17 @@ def gen_cloudy_blue_sky(out_p: Path):
     for y in range(H):
         u = y / (H - 1)
         if u < 0.52:
-            # Sky zenith -> crisp horizon blue-white!
+            # Vibrant sky zenith -> crisp tropical azure horizon (less washed grey!)
             t = u / 0.52
-            r = int(42 + 186 * (t ** 1.45))
-            g = int(124 + 114 * (t ** 1.25))
-            b = int(218 + 34 * t)
+            r = int(28 + 148 * (t ** 1.55))
+            g = int(112 + 110 * (t ** 1.30))
+            b = int(228 + 24 * t)
         else:
-            # Soft warm sunlit distant ground bounce below horizon
+            # Soft warm sunlit distant meadow bounce below horizon
             t = (u - 0.52) / 0.48
-            r = int(224 - 115 * t)
-            g = int(226 - 98 * t)
-            b = int(230 - 155 * t)
+            r = int(176 - 92 * t)
+            g = int(214 - 84 * t)
+            b = int(238 - 172 * t)
         for x in range(W):
             px[x, y] = (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)))
 

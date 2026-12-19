@@ -227,14 +227,15 @@ class Char3DRig:
             _sphere(f"{role}_HairCap", (hrx * 1.03, hry * 1.02, 0.145), (0, 0.015, 0.345), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
             _sphere(f"{role}_HairSweep", (0.21, 0.135, 0.072), (0.045, -0.14, 0.435), rot=(0.25, -0.15, 0.14), mat=self.mat_hair, parent=self.head, col=col, ink=0.007)
         elif is_dina:
-            _sphere(f"{role}_HairCap", (hrx * 1.06, hry * 1.06, 0.165), (0, 0.03, 0.335), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
+            _sphere(f"{role}_HairCap", (hrx * 1.06, hry * 1.06, 0.165), (0, 0.03, 0.355), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
             _sphere(f"{role}_HairBack", (hrx * 1.08, 0.185, 0.245), (0, 0.105, 0.185), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
-            _sphere(f"{role}_Bangs", (0.20, 0.075, 0.052), (0, -0.185, 0.388), rot=(0.35, 0, 0), mat=self.mat_hair, parent=self.head, col=col, ink=0.006)
+            # Lift bangs cleanly ABOVE eyebrows so face expression stays 100% readable!
+            _sphere(f"{role}_Bangs", (0.20, 0.070, 0.044), (0, -0.165, 0.415), rot=(0.35, 0, 0), mat=self.mat_hair, parent=self.head, col=col, ink=0.006)
         else:
-            # Bimo glossy hair + sporty bucket hat (exact @kukuh.budiarto0 shiny cap vibe!)
-            _sphere(f"{role}_HairCap", (hrx * 1.02, hry * 1.02, 0.140), (0, 0.015, 0.345), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
-            _capsule(f"{role}_HatCrown", hrx * 1.04, hrx * 0.88, 0.165, (0, 0.00, 0.445), mat=self.mat_hat, parent=self.head, col=col, ink=0.008)
-            _capsule(f"{role}_HatBrim", hrx * 1.32, hrx * 1.08, 0.042, (0, -0.02, 0.368), rot=(0.06, 0, 0), mat=self.mat_hat, parent=self.head, col=col, ink=0.008)
+            # Bimo glossy hair + sporty bucket hat cleanly ABOVE thick brows!
+            _sphere(f"{role}_HairCap", (hrx * 1.02, hry * 1.02, 0.132), (0, 0.022, 0.365), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
+            _capsule(f"{role}_HatCrown", hrx * 1.04, hrx * 0.88, 0.165, (0, 0.005, 0.470), mat=self.mat_hat, parent=self.head, col=col, ink=0.008)
+            _capsule(f"{role}_HatBrim", hrx * 1.32, hrx * 1.08, 0.040, (0, -0.01, 0.398), rot=(0.04, 0, 0), mat=self.mat_hat, parent=self.head, col=col, ink=0.008)
 
         # Smooth Black 3D Rubber-Hose Arms (round joints, cute ball hands!)
         self.sh_l = _empty(f"{role}_ShL", (-tw - 0.012, 0, th * 0.72), self.torso, col)
@@ -307,7 +308,8 @@ class Char3DRig:
         s = math.sin(phase) * amp
         c = math.cos(phase) * amp
         self.pelvis.location.z = self.pelvis_rest_z - abs(s) * 0.045
-        self.torso.rotation_euler = (-lean, 0, s * 0.10)
+        # +X leans forward (-Y) in Blender right-handed Z-up!
+        self.torso.rotation_euler = (lean, 0, s * 0.10)
         self.hip_l.rotation_euler = (-s * 0.65, 0, 0)
         self.kn_l.rotation_euler = (max(0, c) * 0.72, 0, 0)
         self.hip_r.rotation_euler = (s * 0.65, 0, 0)
@@ -318,20 +320,21 @@ class Char3DRig:
         self.el_r.rotation_euler = (-0.38 - max(0, s) * 0.35, 0, 0)
 
     def set_crouch_grab(self, depth=1.0):
-        """Real deep 3D crouch (JONGKOK) reaching straight down to touch & snatch glowing phone!"""
+        """Real deep 3D crouch (JONGKOK) leaning FORWARD (+X!) to snatch glowing phone off ballast!"""
         self.reset_rot()
         self.pelvis.location.z = self.pelvis_rest_z - 0.36 * depth
-        self.torso.rotation_euler = (-0.78 * depth, 0, 0)
-        self.head.rotation_euler = (0.58 * depth, 0, 0)
-        self.hip_l.rotation_euler = (-1.25 * depth, 0, 0.18)
-        self.kn_l.rotation_euler = (1.85 * depth, 0, 0)
-        self.hip_r.rotation_euler = (-1.05 * depth, 0, -0.18)
-        self.kn_r.rotation_euler = (1.65 * depth, 0, 0)
+        # +X bends upper torso forward toward -Y (character front); -X tilts head up to look at phone!
+        self.torso.rotation_euler = (0.72 * depth, 0, 0)
+        self.head.rotation_euler = (-0.48 * depth, 0, 0)
+        self.hip_l.rotation_euler = (-1.18 * depth, 0, 0.16)
+        self.kn_l.rotation_euler = (1.72 * depth, 0, 0)
+        self.hip_r.rotation_euler = (-0.98 * depth, 0, -0.16)
+        self.kn_r.rotation_euler = (1.52 * depth, 0, 0)
         # Right arm reaches straight down & forward to physically grab HP off ballast!
-        self.sh_r.rotation_euler = (-0.88 * depth, 0, -0.06)
-        self.el_r.rotation_euler = (-0.12 * depth, 0, 0)
-        self.sh_l.rotation_euler = (0.38 * depth, 0, 0.34)
-        self.el_l.rotation_euler = (-0.58 * depth, 0, 0)
+        self.sh_r.rotation_euler = (-1.05 * depth, 0, -0.08)
+        self.el_r.rotation_euler = (-0.18 * depth, 0, 0)
+        self.sh_l.rotation_euler = (0.34 * depth, 0, 0.36)
+        self.el_l.rotation_euler = (-0.52 * depth, 0, 0)
 
     def set_leap_air(self, p):
         """Dynamic athletic backward leap (MELOMPAT!) tucked knees & flying arms!"""

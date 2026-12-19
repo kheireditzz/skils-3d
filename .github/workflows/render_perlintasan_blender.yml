@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "STILLS (12 QA stills fast) or FULL (6x parallel matrix 1069f MP4)"
+        description: "SHOWCASE2 (2 full PNGs), STILLS (30 QA stills), or FULL (6x parallel matrix 1069f MP4)"
         required: true
-        default: "STILLS"
+        default: "SHOWCASE2"
         type: choice
         options:
+          - SHOWCASE2
           - STILLS
           - FULL
       samples:
@@ -29,7 +30,7 @@ on:
 
 jobs:
   stills:
-    if: inputs.mode == 'STILLS'
+    if: inputs.mode == 'STILLS' || inputs.mode == 'SHOWCASE2'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -45,15 +46,15 @@ jobs:
           /tmp/blender/blender --version
           /tmp/blender/4.2/python/bin/python3.11 -m pip install -q pillow || true
 
-      - name: Build Full-3D Realistic Scene & Render 12 QA Stills
+      - name: Build Full-3D V4.5 Scene & Render PNG Stills
         env:
-          MODE: "STILLS"
+          MODE: ${{ inputs.mode }}
           ENGINE: "CYCLES"
           SAMPLES: ${{ inputs.samples }}
           KEY_STILLS: ${{ inputs.key_stills }}
           NUM_STILLS: ${{ inputs.num_stills }}
-          RES_W: "540"
-          RES_H: "960"
+          RES_W: "720"
+          RES_H: "1280"
           OUT_DIR: "out_blender"
         run: |
           /tmp/blender/blender --background --python-exit-code 1 --python blender_v2/render_perlintasan.py
