@@ -7,8 +7,8 @@ const DIST_DIR = path.resolve('dist');
 const OUT_DIR = path.resolve('out_render');
 const FRAMES_DIR = path.join(OUT_DIR, 'frames');
 const STILLS_DIR = path.join(OUT_DIR, 'stills');
-const FPS = Number(process.env.RENDER_FPS || 30);
-// Render at crisp 720x1280 for blazing SwiftShader CPU speed (FFmpeg upscales cleanly to 1080x1920 Lanczos)
+const FPS = Number(process.env.RENDER_FPS || 24);
+// Render at crisp 720x1280 for SwiftShader speed (FFmpeg Lanczos upscales cleanly to 1080x1920)
 const WIDTH = Number(process.env.RENDER_W || 720);
 const HEIGHT = Number(process.env.RENDER_H || 1280);
 
@@ -74,7 +74,7 @@ const info = await page.evaluate(() => {
   const gl = c.getContext('webgl2') || c.getContext('webgl');
   const ext = gl?.getExtension('WEBGL_debug_renderer_info');
   return {
-    duration: window.__SKILS3D__?.duration || 14,
+    duration: window.__SKILS3D__?.duration || 21.85,
     w: c.width,
     h: c.height,
     glErr: gl?.getError?.(),
@@ -83,23 +83,25 @@ const info = await page.evaluate(() => {
 });
 console.log('Renderer probe:', JSON.stringify(info));
 
-// Render 4 high-res QA stills first
+// Render 6 mid-shot QA stills (one from every locked shot!)
 const STILLS = [
-  ['shot1_garasi_golden.png', 1.4],
-  ['shot2_evidence_ui.png', 5.2],
-  ['shot3_toren_backyard.png', 8.8],
-  ['shot4_kantin_arisan.png', 12.2],
+  ['shot1_hook_2_4kg.png', 2.45],
+  ['shot2_laugh_trio.png', 5.10],
+  ['shot3_key_reveal.png', 9.25],
+  ['shot4_magnet_macro.png', 12.18],
+  ['shot5_freeze_sweat.png', 15.85],
+  ['shot6_sign_1998.png', 20.10],
 ];
 for (const [name, t] of STILLS) {
   await page.evaluate((sec) => {
     window.__SKILS3D__.renderAt(sec, true);
   }, t);
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(100);
   await page.screenshot({ path: path.join(STILLS_DIR, name), type: 'png' });
   console.log('Saved still:', name, '@', t, 's');
 }
 
-// Render full deterministic timeline
+// Render full deterministic 21.85s timeline
 const totalFrames = Math.round(info.duration * FPS);
 console.log(`Rendering ${totalFrames} frames @ ${FPS} fps (${WIDTH}x${HEIGHT})...`);
 const t0 = Date.now();
@@ -110,7 +112,7 @@ for (let f = 0; f < totalFrames; f++) {
   }, sec);
   const outName = path.join(FRAMES_DIR, `frame_${String(f).padStart(5, '0')}.jpg`);
   await page.screenshot({ path: outName, type: 'jpeg', quality: 93 });
-  if (f % 30 === 0 || f === totalFrames - 1) {
+  if (f % 48 === 0 || f === totalFrames - 1) {
     const dt = ((Date.now() - t0) / 1000).toFixed(1);
     console.log(`  frame ${f + 1}/${totalFrames} (${dt}s)`);
   }
