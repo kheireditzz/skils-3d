@@ -25,6 +25,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.json': 'application/json',
+  '.ttf': 'font/ttf',
 };
 
 const server = http.createServer((req, res) => {

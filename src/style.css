@@ -1,3 +1,9 @@
+@font-face {
+  font-family: 'Lilita One';
+  src: url('/fonts/LilitaOne.ttf') format('truetype');
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -89,19 +95,19 @@ body {
 
 #subtitle-text {
   display: inline-block;
-  font-family: Didot, 'Bodoni Moda', 'GFS Didot', serif;
-  font-size: clamp(34px, 9.0vw, 60px);
+  font-family: 'Lilita One', sans-serif;
+  font-size: clamp(18px, 4.6vw, 32px);
   font-weight: 900;
   line-height: 1.02;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   text-align: center;
   color: #ffffff;
   paint-order: stroke fill;
-  -webkit-text-stroke: 8px #11100e;
+  -webkit-text-stroke: 4.5px #11100e;
   text-shadow:
-    0 5px 0 rgba(0, 0, 0, 0.60),
-    0 12px 24px rgba(0, 0, 0, 0.55);
+    0 3px 0 rgba(0, 0, 0, 0.55),
+    0 7px 14px rgba(0, 0, 0, 0.45);
   transition: transform 80ms cubic-bezier(0.2, 1.35, 0.35, 1);
 }
 

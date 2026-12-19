@@ -1,0 +1,145 @@
+{
+  "title": "Detik Terakhir di Perlintasan Kereta",
+  "voices": {
+    "narrator": "Charon",
+    "raka": "Puck",
+    "dina": "Kore",
+    "bimo": "Fenrir"
+  },
+  "totalDuration": 44.53,
+  "speechEnd": 44.08,
+  "fps": 24,
+  "totalFrames": 1069,
+  "clips": [
+    {
+      "id": 1,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 0.0,
+      "t1": 5.11,
+      "dur": 5.11,
+      "pauseAfter": 0.25,
+      "text": "Sore itu di perlintasan rel, Raka dan teman temannya jalan santai pulang."
+    },
+    {
+      "id": 2,
+      "speaker": "dina",
+      "voice": "Kore",
+      "t0": 5.36,
+      "t1": 7.94,
+      "dur": 2.58,
+      "pauseAfter": 0.26,
+      "text": "Eh, fotonya bagus banget!"
+    },
+    {
+      "id": 3,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 8.2,
+      "t1": 12.07,
+      "dur": 3.87,
+      "pauseAfter": 0.22,
+      "text": "Tiba tiba sirine berbunyi, dan palang merah putih mulai turun!"
+    },
+    {
+      "id": 4,
+      "speaker": "bimo",
+      "voice": "Fenrir",
+      "t0": 12.29,
+      "t1": 14.14,
+      "dur": 1.85,
+      "pauseAfter": 0.24,
+      "text": "Woy! Cepet lewat, kereta datang!"
+    },
+    {
+      "id": 5,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 14.38,
+      "t1": 18.67,
+      "dur": 4.29,
+      "pauseAfter": 0.22,
+      "text": "Panik, HP Dina terpental jatuh tepat di tengah rel baja!"
+    },
+    {
+      "id": 6,
+      "speaker": "dina",
+      "voice": "Kore",
+      "t0": 18.89,
+      "t1": 21.87,
+      "dur": 2.98,
+      "pauseAfter": 0.24,
+      "text": "Astaga! HP ku jatuh di rel!"
+    },
+    {
+      "id": 7,
+      "speaker": "raka",
+      "voice": "Puck",
+      "t0": 22.11,
+      "t1": 24.311,
+      "dur": 2.2,
+      "pauseAfter": 0.24,
+      "text": "Dina diam di situ, biar aku ambil!"
+    },
+    {
+      "id": 8,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 24.551,
+      "t1": 28.851,
+      "dur": 4.3,
+      "pauseAfter": 0.22,
+      "text": "Lampu sorot kereta menyala terang! Raka langsung lari menerobos rel!"
+    },
+    {
+      "id": 9,
+      "speaker": "bimo",
+      "voice": "Fenrir",
+      "t0": 29.071,
+      "t1": 31.317,
+      "dur": 2.246,
+      "pauseAfter": 0.24,
+      "text": "Raka awas! Keretanya udah deket!"
+    },
+    {
+      "id": 10,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 31.557,
+      "t1": 36.217,
+      "dur": 4.66,
+      "pauseAfter": 0.2,
+      "text": "Satu detik tersisa! Raka menyambar HP itu, lalu melompat mundur!"
+    },
+    {
+      "id": 11,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 36.417,
+      "t1": 40.047,
+      "dur": 3.63,
+      "pauseAfter": 0.3,
+      "text": "Wuss! Kereta melesat kencang tepat di depan hidung mereka!"
+    },
+    {
+      "id": 12,
+      "speaker": "raka",
+      "voice": "Puck",
+      "t0": 40.347,
+      "t1": 42.19,
+      "dur": 1.843,
+      "pauseAfter": 0.2,
+      "text": "Nih, aman!"
+    },
+    {
+      "id": 13,
+      "speaker": "dina",
+      "voice": "Kore",
+      "t0": 42.39,
+      "t1": 44.08,
+      "dur": 1.69,
+      "pauseAfter": 0.0,
+      "text": "Makasih Raka!"
+    }
+  ]
+}
