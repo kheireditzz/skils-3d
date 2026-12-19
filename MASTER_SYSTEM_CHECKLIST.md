@@ -6,6 +6,25 @@ Dokumen pengunci **SEMUA sistem** yang ada di folder `/sdcard/Download/Skils 3D/
 
 ---
 
+## Peta Lengkap 12/12 Folder di `/sdcard/Download/Skils 3D/` (Zero Terlewat)
+
+| Folder | Peran Wajib dalam Pipeline Training 10 Detik → Produksi |
+| --- | --- |
+| `Storybord/` | Cast 18 profesi gemuk & berisi, katalog 110+ benda 3D, metode 8 tahap, storyboard PNG, & **`STORYBOARD_CAMERA_LOCK.json` (1:1 lock)**. |
+| `blender/` | Pipeline Blender EEVEE opsional (`a_lib..f_drive.py`, pool **3D FX `c_fx.py`**, `export.mjs`). |
+| `characters/` | Renderer karakter **`rick.js` LOCKED** + `rick_ext.js` + sheet perbandingan `faces_vs_ricks.jpg` & `roster.jpg`. |
+| `docs/` | `01_STYLE_BIBLE`..`08_SET_QUALITY_CELYXI_STUDY` (script formula, triple hook, 19-video deep study, lessons log). |
+| `engine/` | Engine Three.js lengkap (`main_template.js`, `motion.js`, `paint.js`, `roman.js`, `toonbase.js`, `three.module.js`). |
+| `kit/` | Fondasi `cartoon-short-kit` (referensi vendor & contoh struktur proyek). |
+| `reference/` | **Studi privat saja** (side-by-side comparison `ricks-study/`, `celyxi/`, `kit-reports/` — tidak ikut di-publish). |
+| `tools/` | `new_project.py`, `tts.py`, `tighten_voice.py`, `timing.py`, `captions.py`, `sheet.py`, `fonts/`, **`study/qa_motion.py`**. |
+| `src/` | Kode aplikasi Three.js strict TypeScript (`main.ts`, `drama-scenes.ts`, `textures.ts`, `sfx.ts`, `templates/`, `vendor/`). |
+| `dist/` | Build produksi Vite siap jalan / upload. |
+| `render/` | Arsip QA stills PNG hasil render cloud. |
+| `skill-threejs-drama-short/` | Paket skill portabel lengkap yang sudah menyatukan semua standar di atas + `cinetic-studio`. |
+
+---
+
 ## Peta Semua Sistem Wajib yang Terpakai (Zero Yang Terlewat)
 
 | # | Sistem / File di `Skils 3D` | Fungsi Wajib di Setiap Video |
