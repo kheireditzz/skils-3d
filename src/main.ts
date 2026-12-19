@@ -390,11 +390,13 @@ declare global {
     };
   }
 }
+let externalCaptureMode = false;
 window.__SKILS3D__ = {
   duration: LOOP_DUR,
   jumpScene(id, light, expr, ev = false, sub = '', hideHud = true) {
     manualMode = true;
     isPlaying = false;
+    externalCaptureMode = true;
     playLabel.textContent = 'Play';
     setScene(id, !light);
     if (light) rebuildLight(light, id === 'garasi' ? 22 : 14);
@@ -412,6 +414,7 @@ window.__SKILS3D__ = {
   renderAt(t, hideHud = true) {
     manualMode = true;
     isPlaying = false;
+    externalCaptureMode = true;
     if (hideHud) hud.classList.remove('open');
     hudToggle.style.display = hideHud ? 'none' : '';
     applyTimelineAt(t);
@@ -425,6 +428,7 @@ const lookVec = new THREE.Vector3();
 
 function animate() {
   requestAnimationFrame(animate);
+  if (externalCaptureMode) return;
   const dt = Math.min(clock.getDelta(), 0.05);
   const now = clock.elapsedTime;
 

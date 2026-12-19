@@ -8,8 +8,9 @@ const OUT_DIR = path.resolve('out_render');
 const FRAMES_DIR = path.join(OUT_DIR, 'frames');
 const STILLS_DIR = path.join(OUT_DIR, 'stills');
 const FPS = Number(process.env.RENDER_FPS || 30);
-const WIDTH = 1080;
-const HEIGHT = 1920;
+// Render at crisp 720x1280 for blazing SwiftShader CPU speed (FFmpeg upscales cleanly to 1080x1920 Lanczos)
+const WIDTH = Number(process.env.RENDER_W || 720);
+const HEIGHT = Number(process.env.RENDER_H || 1280);
 
 fs.mkdirSync(FRAMES_DIR, { recursive: true });
 fs.mkdirSync(STILLS_DIR, { recursive: true });
@@ -61,7 +62,7 @@ page.on('console', (msg) => {
 });
 page.on('pageerror', (err) => console.error('[PAGE EXCEPTION]', err.message));
 
-await page.goto('http://127.0.0.1:4177/?post=1', { waitUntil: 'networkidle' });
+await page.goto('http://127.0.0.1:4177/', { waitUntil: 'networkidle' });
 await page.evaluate(() => {
   document.body.classList.add('render-mode');
   window.dispatchEvent(new Event('resize'));
@@ -109,7 +110,7 @@ for (let f = 0; f < totalFrames; f++) {
   }, sec);
   const outName = path.join(FRAMES_DIR, `frame_${String(f).padStart(5, '0')}.jpg`);
   await page.screenshot({ path: outName, type: 'jpeg', quality: 93 });
-  if (f % 60 === 0 || f === totalFrames - 1) {
+  if (f % 30 === 0 || f === totalFrames - 1) {
     const dt = ((Date.now() - t0) / 1000).toFixed(1);
     console.log(`  frame ${f + 1}/${totalFrames} (${dt}s)`);
   }

@@ -30,9 +30,11 @@ jobs:
       - name: Typecheck & Vite Build
         run: npm run build
 
-      - name: Render 1080x1920 Frames & QA Stills
+      - name: Render Frames & QA Stills
         env:
-          RENDER_FPS: "30"
+          RENDER_FPS: "24"
+          RENDER_W: "720"
+          RENDER_H: "1280"
         run: node scripts/render_video.mjs
 
       - name: Synthesize Foley Audio & Normalize (-14 LUFS)
@@ -42,7 +44,8 @@ jobs:
 
       - name: Encode Final 1080x1920 H.264 MP4
         run: |
-          ffmpeg -y -framerate 30 -i out_render/frames/frame_%05d.jpg -i out_render/audio_master.wav \
+          ffmpeg -y -framerate 24 -i out_render/frames/frame_%05d.jpg -i out_render/audio_master.wav \
+            -vf "scale=1080:1920:flags=lanczos" \
             -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p \
             -c:a aac -b:a 192k -ar 48000 \
             -movflags +faststart -shortest \
