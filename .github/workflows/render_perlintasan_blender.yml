@@ -12,9 +12,14 @@ on:
           - STILLS
           - FULL
       samples:
-        description: "Cycles samples per pixel (e.g. 24 stills, 16 video)"
+        description: "Cycles samples per pixel (e.g. 16 stills, 20 video)"
         required: false
-        default: "20"
+        default: "16"
+        type: string
+      key_stills:
+        description: "Comma-separated shot IDs for fast QA (empty = all 20)"
+        required: false
+        default: "1,3,6,8,12,15,17,20"
         type: string
 
 jobs:
@@ -40,20 +45,19 @@ jobs:
           MODE: "STILLS"
           ENGINE: "CYCLES"
           SAMPLES: ${{ inputs.samples }}
+          KEY_STILLS: ${{ inputs.key_stills }}
           RES_W: "720"
           RES_H: "1280"
           OUT_DIR: "out_blender"
         run: |
           /tmp/blender/blender --background --python-exit-code 1 --python blender_v2/render_perlintasan.py
-          ls -lh out_blender/stills/ out_blender/perlintasan_v2.blend
+          ls -lh out_blender/stills/ out_blender/perlintasan_v4.blend
 
-      - name: Upload 12 Blender 3D QA Stills & .blend Scene
+      - name: Upload Blender V4 QA Stills Only (tiny fast download!)
         uses: actions/upload-artifact@v4
         with:
-          name: perlintasan-blender-v2-stills
-          path: |
-            out_blender/stills/*.png
-            out_blender/perlintasan_v2.blend
+          name: perlintasan-blender-v4-stills
+          path: out_blender/stills/*.png
           retention-days: 14
 
   render_chunks:

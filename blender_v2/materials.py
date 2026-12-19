@@ -37,6 +37,7 @@ def new_pbr_mat(name, color=(0.5, 0.5, 0.5, 1.0), metallic=0.0, roughness=0.5,
         bsdf_set(bsdf, "Emission Strength", emission_strength)
     return mat
 
+
 def add_noise_bump_and_color(mat, col_a, col_b, scale=12.0, detail=8.0, roughness_base=0.5,
                              rough_var=0.18, bump_strength=0.18, bump_dist=0.02, ao_darken=0.25):
     nt = mat.node_tree
@@ -93,6 +94,7 @@ def add_noise_bump_and_color(mat, col_a, col_b, scale=12.0, detail=8.0, roughnes
         links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
+
 def make_ballast_material():
     mat = new_pbr_mat("Mat_Ballast_Crushed", roughness=0.92, spec=0.35)
     nt = mat.node_tree
@@ -125,6 +127,7 @@ def make_ballast_material():
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
+
 def make_rail_steel_material():
     # Top gleaming burnished steel + slightly weathered iron web blend
     mat = new_pbr_mat("Mat_Rail_Steel_Top", color=(0.76, 0.79, 0.83, 1.0), metallic=0.96, roughness=0.14, spec=0.85)
@@ -132,11 +135,13 @@ def make_rail_steel_material():
                              scale=18.0, roughness_base=0.16, rough_var=0.08, bump_strength=0.06, ao_darken=0.15)
     return mat
 
+
 def make_rail_rust_material():
     mat = new_pbr_mat("Mat_Rail_Rust", color=(0.24, 0.12, 0.08, 1.0), metallic=0.55, roughness=0.66)
     add_noise_bump_and_color(mat, (0.16, 0.09, 0.06, 1.0), (0.32, 0.15, 0.09, 1.0),
                              scale=14.0, roughness_base=0.68, rough_var=0.16, bump_strength=0.28, ao_darken=0.35)
     return mat
+
 
 def make_banana_leaf_material():
     mat = new_pbr_mat("Mat_Banana_Leaf", color=(0.11, 0.36, 0.07, 1.0),
@@ -171,6 +176,7 @@ def make_banana_leaf_material():
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
+
 def make_striped_image_material(name, tex_path, roughness=0.35, coat=0.45, metallic=0.0):
     mat = new_pbr_mat(name, roughness=roughness, coat=coat, metallic=metallic)
     if tex_path and os.path.exists(tex_path):
@@ -180,6 +186,7 @@ def make_striped_image_material(name, tex_path, roughness=0.35, coat=0.45, metal
         img.image = bpy.data.images.load(tex_path, check_existing=True)
         nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
+
 
 def generate_textures(tex_dir: Path):
     """Generate crisp PNG textures using PIL (available in CI / Colab) with graceful fallback."""
@@ -275,6 +282,7 @@ def get_ink_material():
         pass
     return mat
 
+
 def add_ink_hull(obj, thickness=0.009):
     """Apply crisp Ricks Clips inverted-hull outline modifier to a solid 3D mesh."""
     if not obj or obj.type != 'MESH' or not obj.data:
@@ -292,3 +300,18 @@ def add_ink_hull(obj, thickness=0.009):
     mod.material_offset = idx
     return obj
 
+def make_alpha_cutout_material(name, png_path, roughness=0.34, coat=0.35, sss=0.32):
+    """Photo-real botanical alpha-cutout leaf shader (sky shines cleanly through gaps!)."""
+    mat = new_pbr_mat(name, roughness=roughness, coat=coat, sss=sss, sss_scale=0.04)
+    if png_path and os.path.exists(png_path):
+        nt = mat.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        img = nt.nodes.new("ShaderNodeTexImage")
+        img.image = bpy.data.images.load(png_path, check_existing=True)
+        nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(img.outputs["Alpha"], bsdf.inputs["Alpha"])
+    try:
+        mat.surface_render_method = 'DITHERED'
+    except Exception:
+        pass
+    return mat

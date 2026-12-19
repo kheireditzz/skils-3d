@@ -23,7 +23,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from materials import generate_textures
+from textures_v4 import generate_all_v4_textures
 from world_perlintasan import build_world
 from characters_3d import Char3DRig
 
@@ -84,32 +84,40 @@ def smooth(x):
 def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
-def setup_sky_and_render(scene):
-    # Physical Golden-Hour Indonesian Sunset Sky (Nishita!)
-    world = bpy.data.worlds.new("Sky_Golden_Sunset")
+def setup_sky_and_render(scene, tex_paths):
+    # Bright Tropical Cloudy Blue Daylight Sky (@kukuh.budiarto0) + Crisp Sun Key!
+    world = bpy.data.worlds.new("Sky_Tropical_Daylight")
     scene.world = world
     world.use_nodes = True
     nt = world.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputWorld")
     bg = nt.nodes.new("ShaderNodeBackground")
-    sky = nt.nodes.new("ShaderNodeTexSky")
-    sky.sky_type = 'NISHITA'
-    sky.sun_disc = True
-    sky.sun_elevation = math.radians(13.0)
-    sky.sun_rotation = math.radians(228.0)
-    sky.air_density = 1.35
-    sky.dust_density = 1.65
-    sky.ozone_density = 1.25
-    bg.inputs["Strength"].default_value = 0.65
-    nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
+    sky_p = tex_paths.get("sky", "")
+    if sky_p and os.path.exists(sky_p):
+        env = nt.nodes.new("ShaderNodeTexEnvironment")
+        env.image = bpy.data.images.load(sky_p, check_existing=True)
+        bg.inputs["Strength"].default_value = 1.05
+        nt.links.new(env.outputs["Color"], bg.inputs["Color"])
+    else:
+        bg.inputs["Color"].default_value = (0.48, 0.72, 0.96, 1.0)
+        bg.inputs["Strength"].default_value = 1.0
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
 
-    # Soft warm-cool bounce sun fill so shadowed faces never crush black!
+    # Warm crisp tropical Sun casting real natural soft shadows!
+    sun_d = bpy.data.lights.new("Tropical_Sun", type='SUN')
+    sun_d.energy = 3.8
+    sun_d.color = (1.0, 0.95, 0.86)
+    sun_d.angle = math.radians(2.2)
+    sun = bpy.data.objects.new("Tropical_Sun", sun_d)
+    sun.rotation_euler = (math.radians(48), math.radians(12), math.radians(-38))
+    scene.collection.objects.link(sun)
+
+    # Gentle cool sky bounce fill so shadowed sides stay bright & clean!
     fill_d = bpy.data.lights.new("Bounce_Fill", type='AREA')
-    fill_d.energy = 260.0
-    fill_d.color = (0.82, 0.90, 1.0)
-    fill_d.size = 6.0
+    fill_d.energy = 240.0
+    fill_d.color = (0.85, 0.92, 1.0)
+    fill_d.size = 6.5
     fill = bpy.data.objects.new("Bounce_Fill", fill_d)
     fill.location = (3.5, -7.5, 4.2)
     fill.rotation_euler = (math.radians(62), 0, math.radians(24))
@@ -132,12 +140,12 @@ def setup_sky_and_render(scene):
             break
         except TypeError:
             continue
-    scene.view_settings.exposure = -0.35
+    scene.view_settings.exposure = -0.15
 
-    # Compositor: Mist Aerial Golden Haze + Glare (HDR Bloom!) — Celyxi + Ricks Clips signature!
+    # Compositor: Mist Aerial Subtle Haze + Glare (HDR Bloom!) — Celyxi + Ricks Clips signature!
     scene.view_layers[0].use_pass_mist = True
-    scene.world.mist_settings.start = 12.0
-    scene.world.mist_settings.depth = 48.0
+    scene.world.mist_settings.start = 18.0
+    scene.world.mist_settings.depth = 65.0
     scene.world.mist_settings.falloff = 'QUADRATIC'
     scene.use_nodes = True
     cnt = scene.node_tree
@@ -145,10 +153,10 @@ def setup_sky_and_render(scene):
     rl = cnt.nodes.new("CompositorNodeRLayers")
     haze = cnt.nodes.new("CompositorNodeMixRGB")
     haze.blend_type = 'MIX'
-    haze.inputs[2].default_value = (0.96, 0.78, 0.58, 1.0) # warm sunset aerial haze!
+    haze.inputs[2].default_value = (0.82, 0.91, 1.0, 1.0) # crisp daylight horizon haze!
     mist_mul = cnt.nodes.new("CompositorNodeMath")
     mist_mul.operation = 'MULTIPLY'
-    mist_mul.inputs[1].default_value = 0.28
+    mist_mul.inputs[1].default_value = 0.16
     cnt.links.new(rl.outputs["Mist"], mist_mul.inputs[0])
     cnt.links.new(mist_mul.outputs["Value"], haze.inputs["Fac"])
     cnt.links.new(rl.outputs["Image"], haze.inputs[1])
@@ -468,28 +476,32 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
 def main():
     clear_scene()
     scene = bpy.context.scene
-    tex_paths = generate_textures(OUT_DIR / "textures")
-    setup_sky_and_render(scene)
+    tex_paths = generate_all_v4_textures(OUT_DIR / "textures")
+    setup_sky_and_render(scene, tex_paths)
     assets = build_world(tex_paths)
 
     char_col = bpy.data.collections.new("Characters_3D")
     scene.collection.children.link(char_col)
-    raka = Char3DRig('raka', char_col)
-    dina = Char3DRig('dina', char_col)
-    bimo = Char3DRig('bimo', char_col)
+    raka = Char3DRig('raka', char_col, tex_paths=tex_paths)
+    dina = Char3DRig('dina', char_col, tex_paths=tex_paths)
+    bimo = Char3DRig('bimo', char_col, tex_paths=tex_paths)
 
     lipsync = json.loads((ROOT / "src/data/kr_lipsync.json").read_text())
     animate_scene(scene, assets, raka, dina, bimo, lipsync)
 
     # Save reproducible .blend file for inspection or Colab!
-    blend_path = OUT_DIR / "perlintasan_v2.blend"
+    blend_path = OUT_DIR / "perlintasan_v4.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
     print(f"SAVED {blend_path}")
 
     if MODE == 'STILLS':
         stills_dir = OUT_DIR / "stills"
         stills_dir.mkdir(parents=True, exist_ok=True)
+        key_env = os.environ.get("KEY_STILLS", "").strip()
+        only = {int(x) for x in key_env.split(",") if x.strip().isdigit()} if key_env else None
         for sid, t0, t1, *_ in SHOTS:
+            if only and sid not in only:
+                continue
             mid_f = max(1, min(TOTAL_FRAMES, int(round(((t0 + t1) * 0.5) * FPS)) + 1))
             scene.frame_set(mid_f)
             out_p = stills_dir / f"beat{sid:02d}.png"

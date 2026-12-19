@@ -16,7 +16,7 @@ from mathutils import Vector, Matrix, Euler
 from materials import (
     new_pbr_mat, add_noise_bump_and_color, make_ballast_material,
     make_rail_steel_material, make_rail_rust_material, make_banana_leaf_material,
-    make_striped_image_material, add_ink_hull,
+    make_striped_image_material, add_ink_hull, make_alpha_cutout_material,
 )
 
 def smooth_obj(obj):
@@ -109,14 +109,43 @@ def build_vignoles_rail(name, length=88.0, mat_head=None, mat_rust=None, loc=(0,
     smooth_obj(obj)
     return obj
 
+def _make_curved_frond_card(name, top, az, flen, arch, droop, width, mat, col, parent):
+    """Curved UV-mapped botanical leaf card (alpha-cutout PNG lets sky shine through every gap!)."""
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.verify()
+    steps = 10
+    dir_xy = Vector((math.cos(az), math.sin(az), 0.0))
+    side_xy = Vector((-math.sin(az), math.cos(az), 0.0))
+    rows = []
+    for s in range(steps + 1):
+        u = s / steps
+        z = arch * math.sin(u * math.pi * 0.72) - droop * (u ** 2.15)
+        p_mid = top + dir_xy * (flen * u) + Vector((0, 0, z))
+        v_l = bm.verts.new(p_mid - side_xy * width + Vector((0, 0, -width * 0.14)))
+        v_c = bm.verts.new(p_mid + Vector((0, 0, 0.04)))
+        v_r = bm.verts.new(p_mid + side_xy * width + Vector((0, 0, -width * 0.14)))
+        rows.append((v_l, v_c, v_r, u))
+    for s in range(steps):
+        l0, c0, r0, u0 = rows[s]; l1, c1, r1, u1 = rows[s + 1]
+        f1 = bm.faces.new([l0, c0, c1, l1])
+        for loop, uv in zip(f1.loops, [(0.0, 1.0 - u0), (0.5, 1.0 - u0), (0.5, 1.0 - u1), (0.0, 1.0 - u1)]):
+            loop[uv_layer].uv = uv
+        f2 = bm.faces.new([c0, r0, r1, c1])
+        for loop, uv in zip(f2.loops, [(0.5, 1.0 - u0), (1.0, 1.0 - u0), (1.0, 1.0 - u1), (0.5, 1.0 - u1)]):
+            loop[uv_layer].uv = uv
+    fm = bpy.data.meshes.new(name)
+    bm.to_mesh(fm); bm.free()
+    fr = link_obj(name, fm, mat=mat, col=col, parent=parent)
+    smooth_obj(fr)
+    return fr
+
 def build_banana_tree(name, loc, scale=1.0, seed=1, col=None, mat_stem=None, mat_leaf=None, mat_banana=None, mat_heart=None):
-    """Organic curved Indonesian Banana Tree (Pohon Pisang) with arched fronds, midribs & banana bunch!"""
+    """Organic curved Indonesian Banana Tree (Pohon Pisang) with alpha-cutout wind-split fronds & bunch!"""
     rnd = random.Random(seed)
     root = bpy.data.objects.new(name, None)
     root.location = loc
     col.objects.link(root)
 
-    # Gently curved ringed pseudostem
     bm = bmesh.new()
     segs_h, segs_r = 14, 14
     height = 2.65 * scale
@@ -126,10 +155,7 @@ def build_banana_tree(name, loc, scale=1.0, seed=1, col=None, mat_stem=None, mat
     for i in range(segs_h + 1):
         u = i / segs_h
         r = (0.19 * (1.0 - 0.42 * u) + 0.012 * math.sin(u * math.pi * 10)) * scale
-        cx = bend_x * (u ** 1.6)
-        cy = bend_y * (u ** 1.6)
-        cz = height * u
-        ring = [bm.verts.new((cx + math.cos(a) * r, cy + math.sin(a) * r, cz))
+        ring = [bm.verts.new((bend_x * (u ** 1.6) + math.cos(a) * r, bend_y * (u ** 1.6) + math.sin(a) * r, height * u))
                 for a in [k * 2 * math.pi / segs_r for k in range(segs_r)]]
         rings.append(ring)
     for i in range(segs_h):
@@ -142,47 +168,19 @@ def build_banana_tree(name, loc, scale=1.0, seed=1, col=None, mat_stem=None, mat
     stem = link_obj(f"{name}_Stem", stem_m, mat=mat_stem, col=col, parent=root)
     smooth_obj(stem)
 
-    # 8 Organic arching banana fronds with cambered dual-side curved blades!
     top = Vector((bend_x, bend_y, height * 0.96))
-    for fi in range(8):
-        az = (fi / 8.0) * math.tau + rnd.uniform(-0.22, 0.22)
-        flen = rnd.uniform(1.85, 2.45) * scale
-        arch = rnd.uniform(0.65, 1.05) * scale
-        droop = rnd.uniform(0.85, 1.45) * scale
-        fw_max = rnd.uniform(0.28, 0.36) * scale
+    for fi in range(9):
+        az = (fi / 9.0) * math.tau + rnd.uniform(-0.20, 0.20)
+        _make_curved_frond_card(
+            f"{name}_Frond_{fi}", top, az,
+            flen=rnd.uniform(1.95, 2.55) * scale,
+            arch=rnd.uniform(0.75, 1.15) * scale,
+            droop=rnd.uniform(0.95, 1.50) * scale,
+            width=rnd.uniform(0.42, 0.56) * scale,
+            mat=mat_leaf, col=col, parent=root
+        )
 
-        bm = bmesh.new()
-        steps = 12
-        dir_xy = Vector((math.cos(az), math.sin(az), 0.0))
-        side_xy = Vector((-math.sin(az), math.cos(az), 0.0))
-        rows = []
-        for s in range(steps + 1):
-            u = s / steps
-            # Curved arch going up then gracefully drooping down at tip
-            z = arch * math.sin(u * math.pi * 0.72) - droop * (u ** 2.2)
-            p_mid = top + dir_xy * (flen * u) + Vector((0, 0, z))
-            # Leaf width tapers near petiole and tip
-            w = fw_max * math.sin(min(1.0, max(0.0, (u - 0.14) / 0.86)) * math.pi) ** 0.75
-            if u < 0.16:
-                w = 0.03 * scale
-            # Natural wind-torn notches occasionally along banana frond edges!
-            notch = 0.45 if (s in (5, 8) and fi % 2 == 0) else 1.0
-            v_l = bm.verts.new(p_mid - side_xy * (w * notch) + Vector((0, 0, -w * 0.22)))
-            v_c = bm.verts.new(p_mid + Vector((0, 0, 0.02 * scale)))
-            v_r = bm.verts.new(p_mid + side_xy * w + Vector((0, 0, -w * 0.22)))
-            rows.append((v_l, v_c, v_r))
-        for s in range(steps):
-            l0, c0, r0 = rows[s]; l1, c1, r1 = rows[s + 1]
-            bm.faces.new([l0, c0, c1, l1])
-            bm.faces.new([c0, r0, r1, c1])
-        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.012 * scale)
-        fm = bpy.data.meshes.new(f"{name}_Frond_{fi}")
-        bm.to_mesh(fm); bm.free()
-        fr = link_obj(f"{name}_Frond_{fi}", fm, mat=mat_leaf, col=col, parent=root)
-        smooth_obj(fr)
-
-    # Hanging green banana bunch + maroon jantung pisang!
-    b_pos = top + Vector((0.32 * scale, -0.18 * scale, -0.35 * scale))
+    b_pos = top + Vector((0.30 * scale, -0.18 * scale, -0.35 * scale))
     for bi in range(7):
         ang = -0.6 + bi * 0.22
         make_cyl(f"{name}_B_{bi}", 0.032 * scale, 0.19 * scale, segs=8,
@@ -193,53 +191,89 @@ def build_banana_tree(name, loc, scale=1.0, seed=1, col=None, mat_stem=None, mat
              r2=0.015 * scale, mat=mat_heart, col=col, parent=root)
     return root
 
+def build_palm_tree(name, loc, height=8.2, seed=13, col=None, mat_bark=None, mat_palm=None, mat_coconut=None):
+    """Tall graceful Indonesian Coconut Palm (Pohon Kelapa) — EXACT @kukuh.budiarto0 silhouette!"""
+    rnd = random.Random(seed)
+    root = bpy.data.objects.new(name, None)
+    root.location = loc
+    col.objects.link(root)
+    bm = bmesh.new()
+    segs_h, segs_r = 16, 12
+    bx, by = rnd.uniform(-0.9, 0.9), rnd.uniform(-0.6, 0.6)
+    rings = []
+    for i in range(segs_h + 1):
+        u = i / segs_h
+        r = 0.22 * (1.0 - 0.45 * u) + 0.016 * math.sin(u * math.pi * 16)
+        ring = [bm.verts.new((bx * math.sin(u * 1.4) + math.cos(a) * r, by * math.sin(u * 1.4) + math.sin(a) * r, height * u))
+                for a in [k * 2 * math.pi / segs_r for k in range(segs_r)]]
+        rings.append(ring)
+    for i in range(segs_h):
+        for k in range(segs_r):
+            kn = (k + 1) % segs_r
+            bm.faces.new([rings[i][k], rings[i][kn], rings[i + 1][kn], rings[i + 1][k]])
+    bm.faces.new(rings[-1])
+    tm = bpy.data.meshes.new(f"{name}_Trunk"); bm.to_mesh(tm); bm.free()
+    tr = link_obj(f"{name}_Trunk", tm, mat=mat_bark, col=col, parent=root); smooth_obj(tr)
+
+    top = Vector((bx * math.sin(1.4), by * math.sin(1.4), height * 0.98))
+    for fi in range(11):
+        az = (fi / 11.0) * math.tau + rnd.uniform(-0.18, 0.18)
+        _make_curved_frond_card(
+            f"{name}_PalmF_{fi}", top, az,
+            flen=rnd.uniform(2.8, 3.6),
+            arch=rnd.uniform(0.95, 1.45),
+            droop=rnd.uniform(1.6, 2.3),
+            width=rnd.uniform(0.68, 0.85),
+            mat=mat_palm, col=col, parent=root
+        )
+    for ci in range(5):
+        ang = ci * math.tau / 5.0
+        bm_c = bmesh.new(); bmesh.ops.create_uvsphere(bm_c, u_segments=10, v_segments=8, radius=0.14)
+        cm = bpy.data.meshes.new(f"{name}_Nut_{ci}"); bm_c.to_mesh(cm); bm_c.free()
+        link_obj(f"{name}_Nut_{ci}", cm, mat=mat_coconut, col=col,
+                 loc=(top.x + math.cos(ang) * 0.22, top.y + math.sin(ang) * 0.22, top.z - 0.18), parent=root)
+    return root
+
 def build_shade_tree(name, loc, scale=1.0, seed=7, col=None, mat_bark=None, mat_canopy=None):
-    """Organic branching Indonesian tropical shade tree (Pohon Ketapang / Angsana)."""
+    """Organic branching tropical shade tree w/ alpha-cutout leaf cluster cards (zero solid blobs!)."""
     rnd = random.Random(seed)
     root = bpy.data.objects.new(name, None)
     root.location = loc
     col.objects.link(root)
 
-    # Main gnarly tapered trunk
-    make_cyl(f"{name}_Trunk", 0.24 * scale, 3.2 * scale, segs=12,
-             loc=(0, 0, 1.55 * scale), r2=0.14 * scale, mat=mat_bark, col=col, parent=root)
-    # 5 angled boughs + multi-layered irregular organic leaf canopy blobs (displaced!)
-    for bi in range(5):
-        az = bi * math.tau / 5.0 + rnd.uniform(-0.25, 0.25)
+    make_cyl(f"{name}_Trunk", 0.24 * scale, 3.4 * scale, segs=12,
+             loc=(0, 0, 1.65 * scale), r2=0.13 * scale, mat=mat_bark, col=col, parent=root)
+    for bi in range(6):
+        az = bi * math.tau / 6.0 + rnd.uniform(-0.22, 0.22)
         tilt = rnd.uniform(0.45, 0.72)
-        blen = rnd.uniform(1.6, 2.3) * scale
+        blen = rnd.uniform(1.7, 2.5) * scale
         bx = math.cos(az) * math.sin(tilt) * blen * 0.5
         by = math.sin(az) * math.sin(tilt) * blen * 0.5
-        bz = 2.85 * scale + math.cos(tilt) * blen * 0.5
+        bz = 2.95 * scale + math.cos(tilt) * blen * 0.5
         make_cyl(f"{name}_Branch_{bi}", 0.10 * scale, blen, segs=8,
                  loc=(bx, by, bz), rot=(math.sin(az) * tilt, -math.cos(az) * tilt, 0),
                  r2=0.04 * scale, mat=mat_bark, col=col, parent=root)
-
-        tip = Vector((bx * 2.0, by * 2.0, 2.85 * scale + math.cos(tilt) * blen))
-        for ci in range(3):
-            bm = bmesh.new()
-            rad = rnd.uniform(0.85, 1.35) * scale
-            bmesh.ops.create_icosphere(bm, subdivisions=3, radius=rad)
-            for v in bm.verts:
-                # Organic bumpy leafy silhouette displacement!
-                d = 1.0 + 0.22 * math.sin(v.co.x * 5.2 + ci) * math.cos(v.co.y * 4.8 + bi)
-                v.co.x *= d * 1.18
-                v.co.y *= d * 1.15
-                v.co.z *= d * 0.68
-            cm = bpy.data.meshes.new(f"{name}_Canopy_{bi}_{ci}")
-            bm.to_mesh(cm); bm.free()
-            off = Vector((rnd.uniform(-0.55, 0.55), rnd.uniform(-0.55, 0.55), rnd.uniform(-0.25, 0.45))) * scale
-            cl = link_obj(f"{name}_Canopy_{bi}_{ci}", cm, mat=mat_canopy, col=col, loc=tip + off, parent=root)
-            smooth_obj(cl)
+        tip = Vector((bx * 2.0, by * 2.0, 2.95 * scale + math.cos(tilt) * blen))
+        for ci in range(4):
+            off = Vector((rnd.uniform(-0.65, 0.65), rnd.uniform(-0.65, 0.65), rnd.uniform(-0.3, 0.65))) * scale
+            rad = rnd.uniform(1.15, 1.65) * scale
+            bm = bmesh.new(); uv_l = bm.loops.layers.uv.verify()
+            v = [bm.verts.new((-rad, 0, -rad)), bm.verts.new((rad, 0, -rad)),
+                 bm.verts.new((rad, 0, rad)), bm.verts.new((-rad, 0, rad))]
+            f = bm.faces.new(v)
+            for loop, uv in zip(f.loops, [(0, 0), (1, 0), (1, 1), (0, 1)]): loop[uv_l].uv = uv
+            cm = bpy.data.meshes.new(f"{name}_Sprig_{bi}_{ci}"); bm.to_mesh(cm); bm.free()
+            link_obj(f"{name}_Sprig_{bi}_{ci}", cm, mat=mat_canopy, col=col, loc=tip + off,
+                     rot=(rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), rnd.uniform(0, math.tau)), parent=root)
     return root
 
 def build_grass_tufts(col, mat_grass):
     bm = bmesh.new()
     rnd = random.Random(42)
-    for _ in range(180):
+    for _ in range(520):
         gx = rnd.uniform(-16.0, 16.0)
-        gy = rnd.choice([rnd.uniform(-7.0, -2.0), rnd.uniform(2.6, 5.2)])
-        if abs(gx) < 3.0 and gy > -2.5:
+        gy = rnd.choice([rnd.uniform(-8.0, -1.9), rnd.uniform(2.2, 6.2)])
+        if abs(gx) < 2.6 and -5.0 < gy < 2.2:
             continue
         for _b in range(5):
             ang = rnd.uniform(0, math.tau)
@@ -550,25 +584,26 @@ def build_world(tex_paths):
         make_cyl(f"FenceRailL_{fz}", 0.032, 12.0, segs=10, loc=(-8.5, 2.22, fz), rot=(0, math.pi / 2, 0), mat=mat_fence, col=col)
         make_cyl(f"FenceRailR_{fz}", 0.032, 12.0, segs=10, loc=(8.5, 2.22, fz), rot=(0, math.pi / 2, 0), mat=mat_fence, col=col)
 
-    # 5) Real Curved Banana Trees + Branching Tropical Shade Trees + 3D Grass Tufts!
+    # 5) V4 Alpha-Cutout Banana Trees, Iconic Tall Coconut Palms, Branching Trees & 520+ Grass Tufts!
     mat_stem = add_noise_bump_and_color(new_pbr_mat("Mat_Banana_Stem", roughness=0.72),
                                         (0.24, 0.34, 0.12, 1.0), (0.38, 0.28, 0.15, 1.0), scale=8.0, bump_strength=0.35)
-    mat_leaf = make_banana_leaf_material()
+    mat_leaf = make_alpha_cutout_material("Mat_Banana_Alpha", tex_paths.get("leaf_banana"), roughness=0.30, coat=0.42, sss=0.35)
+    mat_palm = make_alpha_cutout_material("Mat_Palm_Alpha", tex_paths.get("leaf_palm"), roughness=0.34, coat=0.36, sss=0.30)
+    mat_coconut = new_pbr_mat("Mat_Coconut", color=(0.30, 0.42, 0.11, 1.0), roughness=0.42, coat=0.22)
     mat_ban = new_pbr_mat("Mat_Banana_Fruit", color=(0.38, 0.58, 0.12, 1.0), roughness=0.38, coat=0.25)
     mat_heart = new_pbr_mat("Mat_Banana_Heart", color=(0.38, 0.07, 0.12, 1.0), roughness=0.45)
     mat_bark = add_noise_bump_and_color(new_pbr_mat("Mat_Bark", roughness=0.92),
-                                        (0.20, 0.14, 0.09, 1.0), (0.32, 0.24, 0.16, 1.0), scale=12.0, bump_strength=0.55)
-    mat_canopy = add_noise_bump_and_color(
-        new_pbr_mat("Mat_Canopy", roughness=0.52, sss=0.28, sss_scale=0.05),
-        (0.08, 0.26, 0.06, 1.0), (0.18, 0.42, 0.10, 1.0), scale=5.5, bump_strength=0.42
-    )
-    mat_grass_3d = new_pbr_mat("Mat_Grass_3D", color=(0.18, 0.38, 0.10, 1.0), roughness=0.58, sss=0.22)
+                                        (0.24, 0.18, 0.12, 1.0), (0.38, 0.29, 0.20, 1.0), scale=12.0, bump_strength=0.58)
+    mat_canopy = make_alpha_cutout_material("Mat_Canopy_Alpha", tex_paths.get("leaf_bush"), roughness=0.46, coat=0.20, sss=0.28)
+    mat_grass_3d = new_pbr_mat("Mat_Grass_3D", color=(0.20, 0.44, 0.11, 1.0), roughness=0.55, sss=0.24)
 
-    build_banana_tree("Banana_L", (-5.8, 3.3, 0.0), scale=1.22, seed=11, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
+    build_banana_tree("Banana_L", (-5.6, 3.2, 0.0), scale=1.22, seed=11, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
     build_banana_tree("Banana_R", (4.7, 3.1, 0.0), scale=1.18, seed=23, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
-    build_shade_tree("ShadeTree_BackL", (-8.5, 9.5, 0.0), scale=1.45, seed=31, col=col, mat_bark=mat_bark, mat_canopy=mat_canopy)
-    build_shade_tree("ShadeTree_BackC", (1.2, 12.0, 0.0), scale=1.55, seed=43, col=col, mat_bark=mat_bark, mat_canopy=mat_canopy)
-    build_shade_tree("ShadeTree_BackR", (8.8, 8.8, 0.0), scale=1.38, seed=57, col=col, mat_bark=mat_bark, mat_canopy=mat_canopy)
+    build_palm_tree("Palm_BackL", (-7.4, 8.2, 0.0), height=9.2, seed=17, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)
+    build_palm_tree("Palm_BackC", (-0.8, 11.4, 0.0), height=10.5, seed=29, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)
+    build_palm_tree("Palm_BackR", (7.6, 7.8, 0.0), height=8.8, seed=41, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)
+    build_shade_tree("ShadeTree_BackL", (-11.2, 11.5, 0.0), scale=1.45, seed=31, col=col, mat_bark=mat_bark, mat_canopy=mat_canopy)
+    build_shade_tree("ShadeTree_BackR", (10.6, 10.2, 0.0), scale=1.40, seed=57, col=col, mat_bark=mat_bark, mat_canopy=mat_canopy)
     build_grass_tufts(col, mat_grass_3d)
 
     # 6) Utility poles + sagging power lines overhead
@@ -596,13 +631,13 @@ def build_world(tex_paths):
     train = build_kai_train(col)
     phone = build_phone_prop(col, tex_paths)
 
-    # Apply subtle Ricks Clips inverted-hull ink outlines to key architecture/props/trees/train!
+    # Apply subtle Ricks Clips inverted-hull ink outlines ONLY to architecture/props/train (NEVER alpha cutout leaves!)
     for o in col.objects:
         if o.type == 'MESH' and any(k in o.name for k in (
             "Pos_Wall", "Pos_Dado", "Pos_Plinth", "Roof_Ridge", "Tile_",
             "SignBoard", "Gate_Box", "Gate_Arm", "Gate_X",
             "Hull_", "Loco_Nose", "Loco_Cowcatcher",
-            "Banana_", "Phone_Body",
+            "Phone_Body",
         )):
             th = 0.014 if ("Hull_" in o.name or "Loco_" in o.name or "Pos_" in o.name) else 0.008
             add_ink_hull(o, thickness=th)
