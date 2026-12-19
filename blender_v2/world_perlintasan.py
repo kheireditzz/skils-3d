@@ -274,8 +274,8 @@ def build_grass_tufts(col, mat_grass):
     for _ in range(1350):
         gx = rnd.uniform(-18.0, 18.0)
         gy = rnd.choice([rnd.uniform(-8.5, -1.9), rnd.uniform(2.15, 13.5)])
-        if abs(gx) < 2.6 and -5.0 < gy < 2.2:
-            continue
+        if abs(gx) < 2.85:
+            continue  # keep entire asphalt crossing road & zebra stripes 100% grass-free!
         if -5.1 < gx < -1.8 and 2.2 < gy < 5.2:
             continue  # inside Pos Jaga footprint
         for _b in range(5):
@@ -642,7 +642,7 @@ def build_world(tex_paths):
     mat_grass_3d = new_pbr_mat("Mat_Grass_3D", color=(0.20, 0.44, 0.11, 1.0), roughness=0.55, sss=0.24)
 
     build_banana_tree("Banana_L", (-5.6, 3.2, 0.0), scale=1.22, seed=11, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
-    build_banana_tree("Banana_R", (5.9, 3.3, 0.0), scale=1.18, seed=23, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
+    build_banana_tree("Banana_R", (7.4, 3.3, 0.0), scale=1.18, seed=23, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
     build_banana_tree("Banana_FarL", (-8.8, 5.2, 0.0), scale=1.28, seed=61, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
     build_banana_tree("Banana_BackPos", (-4.8, 7.6, 0.0), scale=1.12, seed=71, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
     build_palm_tree("Palm_BackL", (-7.4, 8.2, 0.0), height=9.2, seed=17, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)

@@ -187,7 +187,7 @@ def setup_sky_and_render(scene, tex_paths):
         scene.cycles.diffuse_bounces = 3
         scene.cycles.glossy_bounces = 3
         scene.cycles.transmission_bounces = 4
-        scene.cycles.transparent_max_bounces = 4
+        scene.cycles.transparent_max_bounces = 24
         scene.cycles.sample_clamp_indirect = 8.0
         try:
             scene.cycles.use_denoising = True
@@ -534,9 +534,9 @@ def main():
         # 1) Full World Establishing: ALL 3 characters (stickman upgrade + pants + sneakers) + Pos Jaga ^ roof
         #    + clear PERLINTASAN 04 sign + banana/palm/round shade trees + shrubs/grass/village houses + sky!
         _snap("showcase_01_full_world.png", 1, (0.0, -12.8, 3.2), (0.0, 0.2, 1.65), 22, fstop=8.0)
-        # 2) Full Action Hero: Raka crouch forward (+X) grabbing glowing phone on rails,
-        #    Dina & Bimo turning toward Raka in panic, KAI train nose (-5.0) + closed gate + red sirens!
-        _snap("showcase_02_all_chars_action.png", 800, (4.6, -6.6, 2.05), (-1.0, -0.5, 1.25), 22, fstop=6.3)
+        # 2) Full Action Hero: Raka crouch forward (+X) grabbing glowing phone on rails (clear right!),
+        #    Dina & Bimo facing Raka in panic (center & left, ZERO crop!), KAI train nose + closed gate + red sirens!
+        _snap("showcase_02_all_chars_action.png", 800, (5.6, -5.8, 2.45), (-0.8, -0.5, 1.25), 19, fstop=7.1)
     elif MODE == 'STILLS':
         stills_dir = OUT_DIR / "stills"
         stills_dir.mkdir(parents=True, exist_ok=True)

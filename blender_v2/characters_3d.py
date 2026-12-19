@@ -227,8 +227,8 @@ class Char3DRig:
             _sphere(f"{role}_HairCap", (hrx * 1.03, hry * 1.02, 0.145), (0, 0.015, 0.345), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
             _sphere(f"{role}_HairSweep", (0.21, 0.135, 0.072), (0.045, -0.14, 0.435), rot=(0.25, -0.15, 0.14), mat=self.mat_hair, parent=self.head, col=col, ink=0.007)
         elif is_dina:
-            _sphere(f"{role}_HairCap", (hrx * 1.06, hry * 1.06, 0.165), (0, 0.03, 0.355), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
-            _sphere(f"{role}_HairBack", (hrx * 1.08, 0.185, 0.245), (0, 0.105, 0.185), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
+            _sphere(f"{role}_HairCap", (hrx * 1.07, hry * 1.07, 0.175), (0, 0.035, 0.345), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
+            _sphere(f"{role}_HairBack", (hrx * 1.09, 0.205, 0.275), (0, 0.088, 0.215), mat=self.mat_hair, parent=self.head, col=col, ink=0.009)
             # Lift bangs cleanly ABOVE eyebrows so face expression stays 100% readable!
             _sphere(f"{role}_Bangs", (0.20, 0.070, 0.044), (0, -0.165, 0.415), rot=(0.35, 0, 0), mat=self.mat_hair, parent=self.head, col=col, ink=0.006)
         else:
@@ -265,10 +265,10 @@ class Char3DRig:
         thigh_l = hip_h * 0.50
         shin_l = hip_h * 0.48
         # Full-length 3D trousers/pants covering thigh & shin cleanly down to ankle sneakers!
-        _sphere(f"{self.role}_HipJ_{side}", (0.064, 0.064, 0.064), mat=self.mat_pants, parent=hip, col=self.col, ink=0.005)
+        _sphere(f"{self.role}_HipJ_{side}", (0.064, 0.064, 0.064), mat=self.mat_pants, parent=hip, col=self.col, ink=0.0)
         _capsule(f"{self.role}_Thigh_{side}", 0.052, 0.064, thigh_l, (0, 0, -thigh_l * 0.5), mat=self.mat_pants, parent=hip, col=self.col, ink=0.006)
         kn = _empty(f"{self.role}_Knee_{side}", (0, 0, -thigh_l), hip, self.col)
-        _sphere(f"{self.role}_KnJ_{side}", (0.052, 0.052, 0.052), mat=self.mat_pants, parent=kn, col=self.col, ink=0.005)
+        _sphere(f"{self.role}_KnJ_{side}", (0.052, 0.052, 0.052), mat=self.mat_pants, parent=kn, col=self.col, ink=0.0)
         _capsule(f"{self.role}_Shin_{side}", 0.044, 0.052, shin_l, (0, 0, -shin_l * 0.5), mat=self.mat_pants, parent=kn, col=self.col, ink=0.006)
         # Sculpted sneakers + white rubber sole!
         _sphere(f"{self.role}_Shoe_{side}", (0.064, 0.105, 0.044), (0, -0.048, -shin_l - 0.012), mat=self.mat_shoe, parent=kn, col=self.col, ink=0.006)
