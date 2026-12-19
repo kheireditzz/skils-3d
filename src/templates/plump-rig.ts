@@ -259,6 +259,7 @@ export interface PlumpPoseOpts {
   propBag?: boolean;
   propSeal?: boolean;
   talk?: number;
+  viseme?: 0 | 1 | 2 | 3; // Real audio-driven mouth shape: 0=closed, 1=small, 2=open A, 3=round O/U
   tilt?: number;
   walkPhase?: number; // when defined (>0 active), animates full alternating stride + arm swing + bob!
   walkAmp?: number;   // 0..1 intensity
@@ -623,7 +624,50 @@ export function paintPlumpRole(
   }
 
   const mx = gazeX * 0.6;
-  if (opts.talk && opts.talk > 0.32) {
+  if (opts.viseme !== undefined && opts.viseme > 0) {
+    // Real audio-driven 4-viseme cartoon lip-sync!
+    if (opts.viseme === 1) {
+      // Small E/I/consonant mouth
+      g.fillStyle = '#3B1B1B';
+      g.beginPath();
+      g.ellipse(mx, my + 2, 16, 7, 0, 0, Math.PI * 2);
+      g.fill();
+      g.lineWidth = 4.2;
+      g.stroke();
+      g.fillStyle = '#FFFFFF';
+      g.fillRect(mx - 10, my - 3, 20, 4);
+    } else if (opts.viseme === 2) {
+      // Wide open A vowel w/ upper teeth & warm tongue
+      g.fillStyle = '#3B1616';
+      g.beginPath();
+      g.moveTo(mx - 22, my - 4);
+      g.lineTo(mx + 22, my - 4);
+      g.quadraticCurveTo(mx + 20, my + 20, mx, my + 22);
+      g.quadraticCurveTo(mx - 20, my + 20, mx - 22, my - 4);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#E06B6B';
+      g.beginPath();
+      g.ellipse(mx, my + 14, 12, 6, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#FFFFFF';
+      g.fillRect(mx - 16, my - 3, 32, 6);
+      g.lineWidth = 4.5;
+      g.stroke();
+    } else {
+      // Round O/U vowel
+      g.fillStyle = '#3B1616';
+      g.beginPath();
+      g.ellipse(mx, my + 5, 11, 15, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#E06B6B';
+      g.beginPath();
+      g.ellipse(mx, my + 13, 7, 4, 0, 0, Math.PI * 2);
+      g.fill();
+      g.lineWidth = 4.5;
+      g.stroke();
+    }
+  } else if (opts.talk && opts.talk > 0.32) {
     g.fillStyle = '#3B1B1B';
     g.beginPath();
     g.ellipse(mx, my + 2, 17, 9 + opts.talk * 7, 0, 0, Math.PI * 2);
@@ -743,6 +787,7 @@ export function createPlumpCharacter(
       const qOpts: PlumpPoseOpts = {
         ...opts,
         talk: opts.talk ? Math.round(opts.talk * 20) / 20 : 0,
+        viseme: opts.viseme,
         tilt: opts.tilt ? Math.round(opts.tilt * 200) / 200 : 0,
         walkPhase: opts.walkPhase !== undefined ? Math.round(opts.walkPhase * 15) / 15 : 0,
         walkAmp: opts.walkAmp !== undefined ? Math.round(opts.walkAmp * 20) / 20 : 0,

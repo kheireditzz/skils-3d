@@ -11,6 +11,14 @@ import { applyLightingPreset, buildSkyEnvMap, type LightPresetName } from './tem
 import { createPostPipeline } from './templates/post-pipeline';
 import type { DurianRole, PlumpPoseOpts } from './templates/plump-rig';
 import { buildLapakDurianScene, type DurianV2State } from './scenes/durian-scene';
+import lipsyncData from './data/lipsync.json';
+
+function getVisemeAt(t: number, t0: number, t1: number): 0 | 1 | 2 | 3 {
+  if (t < t0 || t > t1) return 0;
+  const f = Math.min(lipsyncData.frames - 1, Math.max(0, Math.floor(t * lipsyncData.fps)));
+  const ch = lipsyncData.visemes[f] || '0';
+  return Number(ch) as 0 | 1 | 2 | 3;
+}
 
 const LOOP_DUR = 186.62;
 
@@ -436,8 +444,7 @@ function applyTimelineAt(tRaw: number) {
   document.body.classList.toggle('sub-low', b.id === 8);
   evPill.classList.toggle('hidden', !(b.id === 8 && t >= 112.1 && t <= 120.0));
 
-  const talkWave = (t0: number, t1: number) =>
-    t >= t0 && t <= t1 ? 0.45 + 0.45 * Math.abs(Math.sin(t * 14.5)) : 0;
+  const vAt = (t0: number, t1: number) => getVisemeAt(t, t0, t1);
 
   let needleKg = 2.4;
   let showClothCover = b.id <= 7;
@@ -505,7 +512,7 @@ function applyTimelineAt(tRaw: number) {
     poses.hendra = {
       expr: 'smirk',
       propDurian: true,
-      talk: talkWave(37.2, 44.6),
+      viseme: vAt(37.2, 44.6),
       rh: [96, -235 + Math.sin(t * 3.8) * 10],
       lh: [-94, -196],
       headTurn: -0.35,
@@ -522,7 +529,7 @@ function applyTimelineAt(tRaw: number) {
       walkPhase: t * 8.6,
       walkAmp: walking ? 1.0 : 0.0,
       jumpY: walking ? 0 : Math.abs(Math.sin(t * 8.2)) * 10,
-      talk: talkWave(49.5, 58.2),
+      viseme: vAt(49.5, 58.2),
       rh: walking ? undefined : [114, -235],
     };
     poses.ningsih = { expr: 'stern', propBag: true, headTurn: -0.3 };
@@ -533,7 +540,7 @@ function applyTimelineAt(tRaw: number) {
     actorPos.hendra = [0.76, 0.08, -0.44];
     poses.hendra = {
       expr: 'grin',
-      talk: talkWave(66.5, 73.2),
+      viseme: vAt(66.5, 73.2),
       lh: [-112, -262 + Math.sin(t * 4.6) * 14],
       rh: [114, -266 + Math.cos(t * 4.6) * 14],
     };
@@ -562,7 +569,7 @@ function applyTimelineAt(tRaw: number) {
       expr: 'smirk',
       propKey: true,
       propBag: true,
-      talk: talkWave(96.8, 104.1),
+      viseme: vAt(96.8, 104.1),
       rh: [108, -280],
     };
     poses.hendra = { expr: t < 98.5 ? 'curious' : 'nervous', headTurn: -0.5 };
