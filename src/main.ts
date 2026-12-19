@@ -12,6 +12,10 @@ import { createPostPipeline } from './templates/post-pipeline';
 import type { DurianRole, PlumpPoseOpts } from './templates/plump-rig';
 import { buildLapakDurianScene, type DurianV2State } from './scenes/durian-scene';
 import lipsyncData from './data/lipsync.json';
+import wordSubsRaw from './data/word_subs.json';
+
+type WordCue = [number, number, string, boolean];
+const WORD_SUBS = wordSubsRaw as WordCue[];
 
 function getVisemeAt(t: number, t0: number, t1: number): 0 | 1 | 2 | 3 {
   if (t < t0 || t > t1) return 0;
@@ -314,78 +318,7 @@ const beatCurves = BEATS.map((b) => ({
   look: new THREE.CatmullRomCurve3(b.lookPts.map((p) => new THREE.Vector3(...p))),
 }));
 
-// Synced natural-pace subtitles across all 12 beats
-const SUBS: Array<[number, string, boolean?]> = [
-  [0.0, 'Pagi itu,', false],
-  [2.8, 'lapak durian', false],
-  [5.2, 'mendadak geger!', true],
-  [8.0, 'Durian sekecil ini', false],
-  [11.0, 'langsung loncat', false],
-  [13.0, '2,4 KILO?!', true],
-  [15.02, '', false],
-  [15.47, 'Bu Ningsih', false],
-  [18.0, 'jalan dari gang', false],
-  [21.0, 'berhenti curiga.', false],
-  [24.4, 'Timbangan digital', false],
-  [27.4, 'mana mungkin', false],
-  [29.0, '2,5 KILO?!', true],
-  [30.61, '', false],
-  [31.03, 'Bang Hendra', false],
-  [34.2, 'senyum santai:', false],
-  [37.5, '“Montong padat,', false],
-  [41.0, 'berat itu wajar!”', false],
-  [44.84, '', false],
-  [45.26, 'Pak Slamet ngakak:', false],
-  [49.8, '“Perasaan Ibu', false],
-  [52.6, 'aja kali!”', false],
-  [55.0, 'Sejak tahun 98', false],
-  [57.2, 'aman terus!', false],
-  [58.59, '', false],
-  [59.04, 'Warga berkerumun.', false],
-  [63.0, 'Hendra menantang:', false],
-  [67.2, '“Kalau curang,', false],
-  [70.2, 'DURIAN GRATIS!”', true],
-  [73.49, '', false],
-  [73.99, 'Siang makin panas,', false],
-  [78.2, 'Bu Ningsih tenang…', false],
-  [83.0, 'merogoh tasnya,', false],
-  [87.4, 'angkat tinggi', false],
-  [89.8, 'KUNCI BESI!', true],
-  [92.80, '', false],
-  [93.35, 'Semua bingung.', false],
-  [97.0, '“Kalau jujur…', false],
-  [100.2, 'kenapa kolongnya', false],
-  [102.0, 'ditutup kain?!”', true],
-  [104.24, '', false],
-  [104.89, 'Diselipkan ke', false],
-  [108.5, 'bawah piringan…', false],
-  [112.2, 'KLANK! NEMPEL!', true],
-  [116.0, 'MAGNET +4 ONS!', true],
-  [119.51, '', false],
-  [120.13, 'Lapak hening!', true],
-  [124.2, 'Pak Slamet kaget!', false],
-  [128.6, 'Hendra PUCAT', true],
-  [131.6, 'keringat dingin!', false],
-  [135.2, 'Curang 4 ons!', true],
-  [138.86, '', false],
-  [139.36, 'Datang Mas Arif,', false],
-  [143.4, 'petugas METROLOGI!', true],
-  [148.0, 'laporan warga', false],
-  [151.4, 'periksa piringan.', false],
-  [154.43, '', false],
-  [154.88, 'Magnet dicopot!', true],
-  [159.0, 'Jarum melorot', false],
-  [161.6, '2,0 KILO MURNI!', true],
-  [165.8, 'Segel merah:', false],
-  [168.4, 'DITERA ULANG!', true],
-  [172.10, '', false],
-  [172.65, 'Bu Ningsih puas!', false],
-  [176.2, 'Warga bersorak!', false],
-  [178.8, 'Hendra malu…', false],
-  [181.4, 'TIMBANGAN JUJUR', true],
-  [183.4, 'SEJAK 1998!', true],
-  [185.97, '', false],
-];
+// 1-word-at-a-time burned subtitles loaded from src/data/word_subs.json (377 cues!)
 
 let lastSub = '__init__';
 function setSubtitle(text: string, accent = false) {
@@ -655,10 +588,11 @@ function applyTimelineAt(tRaw: number) {
 
   let curText = '';
   let curAcc = false;
-  for (const [st, txt, acc] of SUBS) {
-    if (t >= st) {
+  for (const [st, en, txt, acc] of WORD_SUBS) {
+    if (t >= st && t < en) {
       curText = txt;
-      curAcc = Boolean(acc);
+      curAcc = acc;
+      break;
     }
   }
   setSubtitle(curText, curAcc);
