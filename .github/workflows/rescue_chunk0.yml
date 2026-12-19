@@ -17,8 +17,6 @@ jobs:
         sub: [0, 1]
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: 38d6aa3
 
       - uses: actions/setup-node@v4
         with:
@@ -62,8 +60,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: 38d6aa3
 
       - name: Install FFmpeg
         run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
