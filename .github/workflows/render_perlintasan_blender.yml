@@ -1,0 +1,131 @@
+name: Render Perlintasan Kereta — BLENDER 3D REALISTIC V2
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "STILLS (12 QA stills fast) or FULL (6x parallel matrix 1069f MP4)"
+        required: true
+        default: "STILLS"
+        type: choice
+        options:
+          - STILLS
+          - FULL
+      samples:
+        description: "Cycles samples per pixel (e.g. 24 stills, 16 video)"
+        required: false
+        default: "20"
+        type: string
+
+jobs:
+  stills:
+    if: inputs.mode == 'STILLS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender 4.2.3 LTS + Pillow + Fonts
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y libxrender1 libxi6 libxkbcommon0 libgl1 libglu1-mesa libsm6 libxfixes3 libxxf86vm1 fonts-dejavu-core python3-pil
+          curl -sSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version
+          /tmp/blender/4.2/python/bin/python3.11 -m pip install -q pillow || true
+
+      - name: Build Full-3D Realistic Scene & Render 12 QA Stills
+        env:
+          MODE: "STILLS"
+          ENGINE: "CYCLES"
+          SAMPLES: ${{ inputs.samples }}
+          RES_W: "720"
+          RES_H: "1280"
+          OUT_DIR: "out_blender"
+        run: |
+          /tmp/blender/blender --background --python-exit-code 1 --python blender_v2/render_perlintasan.py
+          ls -lh out_blender/stills/ out_blender/perlintasan_v2.blend
+
+      - name: Upload 12 Blender 3D QA Stills & .blend Scene
+        uses: actions/upload-artifact@v4
+        with:
+          name: perlintasan-blender-v2-stills
+          path: |
+            out_blender/stills/*.png
+            out_blender/perlintasan_v2.blend
+          retention-days: 14
+
+  render_chunks:
+    if: inputs.mode == 'FULL'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender 4.2.3 LTS + Pillow
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y libxrender1 libxi6 libxkbcommon0 libgl1 libglu1-mesa libsm6 libxfixes3 libxxf86vm1 fonts-dejavu-core
+          curl -sSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/4.2/python/bin/python3.11 -m pip install -q pillow || true
+
+      - name: Render Blender 3D Chunk ${{ matrix.chunk }}/6
+        env:
+          MODE: "CHUNK"
+          ENGINE: "CYCLES"
+          SAMPLES: ${{ inputs.samples }}
+          RES_W: "540"
+          RES_H: "960"
+          CHUNK_IDX: ${{ matrix.chunk }}
+          CHUNK_TOTAL: "6"
+          OUT_DIR: "out_blender"
+        run: |
+          /tmp/blender/blender --background --python-exit-code 1 --python blender_v2/render_perlintasan.py
+          ls -la out_blender/frames_c${{ matrix.chunk }}/ | head -n 10
+
+      - name: Upload Rendered PNG Chunk
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-chunk-${{ matrix.chunk }}
+          path: out_blender/frames_c${{ matrix.chunk }}/*.png
+          retention-days: 7
+
+  merge_final:
+    if: inputs.mode == 'FULL'
+    needs: render_chunks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download All 6 Blender Chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blender-chunk-*
+          path: all_chunks
+          merge-multiple: true
+
+      - name: Install FFmpeg & Pillow
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg python3-pil
+
+      - name: Mix 4-Voice Audio (-14 LUFS) & Burn Lilita One Subtitles
+        run: |
+          python3 scripts/make_kereta_audio.py
+          ffmpeg -y -i out_render/audio_raw.wav -af "loudnorm=I=-14:TP=-2.0:LRA=7" -ar 48000 -ac 2 out_render/audio_master.wav
+          python3 scripts/burn_subs_and_mux.py all_chunks out_render/audio_master.wav out_render/perlintasan_blender_v2_1080x1920.mp4
+          ls -lh out_render/perlintasan_blender_v2_1080x1920.mp4
+
+      - name: Upload Final Realistic 3D Blender MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: perlintasan-blender-v2-final
+          path: out_render/perlintasan_blender_v2_1080x1920.mp4
+          retention-days: 14
