@@ -1,0 +1,63 @@
+name: Render Uang Kembalian Palsu (22.5s)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies & Playwright Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save playwright
+          npx playwright install chromium
+          npx playwright install-deps chromium
+
+      - name: Install FFmpeg
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+
+      - name: Typecheck & Vite Build
+        run: npm run build
+
+      - name: Render 22.54s Frames & 9 Per-Scene QA Stills
+        env:
+          RENDER_FPS: "24"
+          RENDER_W: "720"
+          RENDER_H: "1280"
+          CHUNK_IDX: "0"
+          CHUNK_TOTAL: "1"
+        run: node scripts/render_video.mjs
+
+      - name: Mix 4-Voice Google AI Studio Audio (-14 LUFS)
+        run: |
+          python3 scripts/make_uang_palsu_audio.py
+          ffmpeg -y -i out_render/audio_raw.wav -af "loudnorm=I=-14:TP=-2.0:LRA=7" -ar 48000 -ac 2 out_render/audio_master.wav
+
+      - name: Encode Final 1080x1920 H.264 MP4 w/ Face Glow
+        run: |
+          ffmpeg -y -i out_render/chunk_0.mp4 -i out_render/audio_master.wav \
+            -filter_complex "[0:v]format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=18[g];[a][g]blend=all_mode=screen:all_opacity=0.35,format=yuv420p[v]" \
+            -map "[v]" -map 1:a:0 \
+            -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -ar 48000 \
+            -movflags +faststart -shortest \
+            out_render/uang_palsu_1080x1920.mp4
+          ls -lh out_render/uang_palsu_1080x1920.mp4 out_render/stills/
+
+      - name: Upload Final Video & 9 QA Stills
+        uses: actions/upload-artifact@v4
+        with:
+          name: uang-palsu-render
+          path: |
+            out_render/uang_palsu_1080x1920.mp4
+            out_render/stills/*.png
+          retention-days: 14

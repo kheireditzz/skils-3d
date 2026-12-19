@@ -89,20 +89,20 @@ body {
 
 #subtitle-text {
   display: inline-block;
-  font-family: 'Lilita One', 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(32px, 8.6vw, 56px);
+  font-family: Didot, 'Bodoni Moda', 'GFS Didot', serif;
+  font-size: clamp(34px, 9.0vw, 60px);
   font-weight: 900;
   line-height: 1.02;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   text-align: center;
   color: #ffffff;
   paint-order: stroke fill;
   -webkit-text-stroke: 8px #11100e;
   text-shadow:
-    0 6px 0 rgba(0, 0, 0, 0.55),
+    0 5px 0 rgba(0, 0, 0, 0.60),
     0 12px 24px rgba(0, 0, 0, 0.55);
-  transition: transform 85ms cubic-bezier(0.2, 1.35, 0.35, 1), opacity 70ms ease;
+  transition: transform 80ms cubic-bezier(0.2, 1.35, 0.35, 1);
 }
 
 #subtitle-text.pop {

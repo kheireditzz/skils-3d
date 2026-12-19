@@ -1,0 +1,75 @@
+{
+  "title": "Uang Kembalian Palsu di Warung Kopi",
+  "voices": {
+    "narrator": "Charon",
+    "gilang": "Fenrir",
+    "rani": "Kore",
+    "herman": "Orus"
+  },
+  "totalDuration": 22.54,
+  "speechEnd": 22.14,
+  "fps": 24,
+  "totalFrames": 541,
+  "clips": [
+    {
+      "id": 1,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 0.0,
+      "t1": 3.77,
+      "dur": 3.77,
+      "pauseAfter": 0.3,
+      "text": "Waspada! Kasir warung ini nekat menyelipkan uang palsu."
+    },
+    {
+      "id": 2,
+      "speaker": "gilang",
+      "voice": "Fenrir",
+      "t0": 4.07,
+      "t1": 5.83,
+      "dur": 1.76,
+      "pauseAfter": 0.32,
+      "text": "Ini kembaliannya Bu, pas ya!"
+    },
+    {
+      "id": 3,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 6.15,
+      "t1": 9.81,
+      "dur": 3.66,
+      "pauseAfter": 0.3,
+      "text": "Bu Rani langsung merogoh dompet, lalu menyalakan senter UV!"
+    },
+    {
+      "id": 4,
+      "speaker": "rani",
+      "voice": "Kore",
+      "t0": 10.11,
+      "t1": 13.19,
+      "dur": 3.08,
+      "pauseAfter": 0.34,
+      "text": "Lihat! Tanda airnya hilang, palsu!"
+    },
+    {
+      "id": 5,
+      "speaker": "herman",
+      "voice": "Orus",
+      "t0": 13.53,
+      "t1": 16.67,
+      "dur": 3.14,
+      "pauseAfter": 0.36,
+      "text": "Waduh! Ketahuan juga kamu!"
+    },
+    {
+      "id": 6,
+      "speaker": "narrator",
+      "voice": "Charon",
+      "t0": 17.03,
+      "t1": 22.14,
+      "dur": 5.11,
+      "pauseAfter": 0.0,
+      "text": "Uang itu langsung dicabut Pak RT, tepat di bawah papan Kejujuran Nomor Satu."
+    }
+  ]
+}
