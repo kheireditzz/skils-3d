@@ -1,7 +1,6 @@
 /**
- * SKILS 3D — "Kenapa Timbangan Durian Ini Selalu Lebih Berat 4 Ons"
- * 8-Stage Stylized-PBR Indonesian Stall World (LapakDurian)
- * Synced 1:1 to voice_clean.wav (21.85s, 6 locked shots).
+ * SKILS 3D — "Kenapa Timbangan Durian Ini Selalu Lebih Berat 4 Ons" (v2 Full 2-Minute Edition)
+ * Fixes from v1 QA + Zero-Robot Human Movement + RTX-Like Reflections + Bright Pagi/Siang/Golden
  */
 import * as THREE from 'three';
 import {
@@ -20,27 +19,31 @@ import {
   createWeatheredConcreteTextures,
 } from '../textures';
 
-export interface DurianTimelineState {
+export interface DurianV2State {
   t: number;
-  shotId: number;
   needleKg: number;
+  showClothCover: boolean; // Beat 1-6 cloth under pan, peels away Beat 7!
+  clothPeelP: number;      // 0 = closed, 1 = pulled right & gone
+  magnetRemoved: boolean;  // Beat 11+: black magnet detached & lowered
   showMacroFX: boolean;
-  keyAttachP: number; // 0 = far, 1 = snapped to magnet
-  snapBurstP: number; // 0..1 spark/ring burst
+  keyAttachP: number;      // 0 = below right, 1 = snapped to magnet
+  snapBurstP: number;      // 0..1 spark/ring burst
   showKeyGlint: boolean;
-  showSeal: boolean;
-  showSweatBang: boolean;
-  activeActors: DurianRole[];
+  showSeal: boolean;       // Beat 11+: official DITERA ULANG sticker
+  showSweatBang: boolean;  // Beat 9: glossy 3D sweatdrop + "!"
+  showConfetti: boolean;   // Beat 12: joyful subtle golden sparkle particles
+  actorVisible: Record<DurianRole, boolean>;
+  actorPos: Record<DurianRole, [number, number, number]>;
   poses: Record<DurianRole, PlumpPoseOpts>;
 }
 
 export interface DurianSceneHandle {
   group: THREE.Group;
-  update: (state: DurianTimelineState, camPos: THREE.Vector3) => void;
+  update: (state: DurianV2State, camPos: THREE.Vector3) => void;
   dispose: () => void;
 }
 
-// ──────────────────── Procedural High-Res Textures ────────────────────
+// ──────────────────── High-Res Procedural Textures ────────────────────
 
 function createDialTexture(): THREE.CanvasTexture {
   const S = 1024;
@@ -51,17 +54,15 @@ function createDialTexture(): THREE.CanvasTexture {
   const cx = S / 2;
   const cy = S / 2;
 
-  // Classic cream enamel dial face
   const bg = g.createRadialGradient(cx, cy - 80, 40, cx, cy, 490);
   bg.addColorStop(0, '#FFFDF7');
-  bg.addColorStop(0.84, '#EFE7D4');
-  bg.addColorStop(1, '#D1C4A7');
+  bg.addColorStop(0.84, '#F1E9D6');
+  bg.addColorStop(1, '#CFC1A2');
   g.fillStyle = bg;
   g.beginPath();
   g.arc(cx, cy, 500, 0, Math.PI * 2);
   g.fill();
 
-  // Outer green & dark bezel rings
   g.strokeStyle = '#1E5B40';
   g.lineWidth = 26;
   g.beginPath();
@@ -74,15 +75,14 @@ function createDialTexture(): THREE.CanvasTexture {
   g.arc(cx, cy, 444, 0, Math.PI * 2);
   g.stroke();
 
-  // Red cheat zone arc (2.0 -> 2.6 kg)
   const kgToRad = (kg: number) => -Math.PI * 0.5 + (kg / 5.0) * Math.PI * 2;
-  g.strokeStyle = 'rgba(218, 48, 36, 0.85)';
+  // Red cheat zone arc (2.0 -> 2.5 kg)
+  g.strokeStyle = 'rgba(218, 48, 36, 0.88)';
   g.lineWidth = 26;
   g.beginPath();
   g.arc(cx, cy, 378, kgToRad(2.0), kgToRad(2.5));
   g.stroke();
 
-  // Ticks 0..5.0 kg (every 0.1 kg = 50 ticks)
   for (let i = 0; i < 50; i++) {
     const kg = i * 0.1;
     const a = kgToRad(kg);
@@ -107,7 +107,6 @@ function createDialTexture(): THREE.CanvasTexture {
     }
   }
 
-  // Sub labels
   g.fillStyle = '#1F5C41';
   g.font = '900 38px sans-serif';
   g.textAlign = 'center';
@@ -139,9 +138,9 @@ function createBambooWeaveTexture(): THREE.CanvasTexture {
   for (let y = 0; y < S; y += step) {
     for (let x = 0; x < S; x += step) {
       const even = ((x / step + y / step) & 1) === 0;
-      g.fillStyle = even ? '#C79B59' : '#AE8040';
+      g.fillStyle = even ? '#C99E5C' : '#AE8244';
       g.fillRect(x + 2, y + 2, step - 4, step - 4);
-      g.fillStyle = even ? 'rgba(255,240,200,0.28)' : 'rgba(40,24,8,0.22)';
+      g.fillStyle = even ? 'rgba(255,244,210,0.32)' : 'rgba(40,24,8,0.22)';
       g.fillRect(x + 2, y + 2, step - 4, 8);
     }
   }
@@ -185,18 +184,18 @@ function createSidewalkTexture(): THREE.CanvasTexture {
   cv.width = S;
   cv.height = S;
   const g = cv.getContext('2d')!;
-  g.fillStyle = '#B2ACA2';
+  g.fillStyle = '#C0B9AD';
   g.fillRect(0, 0, S, S);
   for (let i = 0; i < 650; i++) {
     const x = Math.random() * S;
     const y = Math.random() * S;
     const r = 1 + Math.random() * 4;
-    g.fillStyle = i % 2 === 0 ? 'rgba(65,62,56,0.16)' : 'rgba(240,235,226,0.14)';
+    g.fillStyle = i % 2 === 0 ? 'rgba(65,62,56,0.14)' : 'rgba(248,244,236,0.18)';
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
   }
-  g.strokeStyle = 'rgba(58,54,48,0.45)';
+  g.strokeStyle = 'rgba(72,66,58,0.42)';
   g.lineWidth = 4;
   for (let k = 0; k <= S; k += 128) {
     g.beginPath();
@@ -221,21 +220,20 @@ function createZincRoofTexture(): THREE.CanvasTexture {
   cv.width = S;
   cv.height = S;
   const g = cv.getContext('2d')!;
-  g.fillStyle = '#7A8590';
+  g.fillStyle = '#8996A3';
   g.fillRect(0, 0, S, S);
   for (let x = 0; x < S; x += 24) {
     const grad = g.createLinearGradient(x, 0, x + 24, 0);
-    grad.addColorStop(0, '#58626B');
-    grad.addColorStop(0.45, '#9CA6B0');
-    grad.addColorStop(1, '#58626B');
+    grad.addColorStop(0, '#626F7C');
+    grad.addColorStop(0.45, '#B2BDC8');
+    grad.addColorStop(1, '#626F7C');
     g.fillStyle = grad;
     g.fillRect(x, 0, 24, S);
   }
-  // Subtle rust patches
-  for (let i = 0; i < 40; i++) {
-    g.fillStyle = `rgba(142, 74, 38, ${0.12 + Math.random() * 0.16})`;
+  for (let i = 0; i < 32; i++) {
+    g.fillStyle = `rgba(148, 78, 38, ${0.10 + Math.random() * 0.14})`;
     g.beginPath();
-    g.ellipse(Math.random() * S, Math.random() * S, 18 + Math.random() * 34, 8 + Math.random() * 14, 0, 0, Math.PI * 2);
+    g.ellipse(Math.random() * S, Math.random() * S, 18 + Math.random() * 30, 8 + Math.random() * 12, 0, 0, Math.PI * 2);
     g.fill();
   }
   const tex = new THREE.CanvasTexture(cv);
@@ -247,28 +245,27 @@ function createZincRoofTexture(): THREE.CanvasTexture {
 
 // ──────────────────── Real-World 3D Prop Builders ────────────────────
 
-function buildDurian(radius = 0.115, tintHex = '#829136'): THREE.Group {
+function buildDurian(radius = 0.112, tintHex = '#8A9B3B'): THREE.Group {
   const grp = new THREE.Group();
   const bodyGeo = new THREE.SphereGeometry(radius, 18, 14);
   bodyGeo.scale(1.0, 1.18, 0.96);
   const bodyMat = new THREE.MeshStandardMaterial({
     color: tintHex,
-    roughness: 0.82,
-    metalness: 0.04,
+    roughness: 0.78,
+    metalness: 0.05,
   });
   const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.castShadow = true;
   body.receiveShadow = true;
   grp.add(body);
 
-  // Instanced pyramidal thorns across ovoid surface
   const count = 88;
   const thornGeo = new THREE.ConeGeometry(radius * 0.19, radius * 0.31, 4);
   thornGeo.translate(0, radius * 0.11, 0);
   const thornMat = new THREE.MeshStandardMaterial({
-    color: '#A5A847',
-    roughness: 0.72,
-    metalness: 0.05,
+    color: '#B2B64E',
+    roughness: 0.68,
+    metalness: 0.06,
   });
   const thorns = new THREE.InstancedMesh(thornGeo, thornMat, count);
   thorns.castShadow = true;
@@ -292,10 +289,9 @@ function buildDurian(radius = 0.115, tintHex = '#829136'): THREE.Group {
   thorns.instanceMatrix.needsUpdate = true;
   grp.add(thorns);
 
-  // Thick woody stem
   const stem = new THREE.Mesh(
     new THREE.CylinderGeometry(radius * 0.12, radius * 0.16, radius * 0.42, 7),
-    new THREE.MeshStandardMaterial({ color: '#5E4627', roughness: 0.9 })
+    new THREE.MeshStandardMaterial({ color: '#614828', roughness: 0.88 })
   );
   stem.position.set(0.01, radius * 1.24, 0);
   stem.rotation.z = -0.18;
@@ -308,35 +304,33 @@ function buildDurian(radius = 0.115, tintHex = '#829136'): THREE.Group {
 function buildIronKey(): THREE.Group {
   const grp = new THREE.Group();
   const metal = new THREE.MeshStandardMaterial({
-    color: '#D7E0E9',
-    metalness: 0.92,
-    roughness: 0.16,
+    color: '#E2E9F0',
+    metalness: 0.95,
+    roughness: 0.12,
+    envMapIntensity: 1.65,
   });
-  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0065, 10, 20), metal);
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0068, 12, 22), metal);
   bow.position.set(0, -0.056, 0);
   bow.castShadow = true;
   grp.add(bow);
-
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.088, 12), metal);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.088, 14), metal);
   shaft.position.set(0, 0.004, 0);
   shaft.castShadow = true;
   grp.add(shaft);
-
-  const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.009, 0.0055), metal);
+  const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.009, 0.006), metal);
   tooth1.position.set(0.010, 0.036, 0);
   grp.add(tooth1);
-  const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.0055), metal);
+  const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.006), metal);
   tooth2.position.set(0.008, 0.020, 0);
   grp.add(tooth2);
-
   return grp;
 }
 
-function buildBambooBasket(weaveTex: THREE.CanvasTexture, r = 0.28, h = 0.34): THREE.Group {
+function buildBambooBasket(weaveTex: THREE.CanvasTexture, r = 0.27, h = 0.32): THREE.Group {
   const grp = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({
     map: weaveTex,
-    roughness: 0.88,
+    roughness: 0.85,
     side: THREE.DoubleSide,
   });
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.78, h, 18, 1, true), mat);
@@ -344,18 +338,15 @@ function buildBambooBasket(weaveTex: THREE.CanvasTexture, r = 0.28, h = 0.34): T
   wall.castShadow = true;
   wall.receiveShadow = true;
   grp.add(wall);
-
-  const rimMat = new THREE.MeshStandardMaterial({ color: '#7D5728', roughness: 0.75 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: '#7D5728', roughness: 0.72 });
   const topRim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.016, 8, 22), rimMat);
   topRim.rotation.x = Math.PI / 2;
   topRim.position.y = h;
   grp.add(topRim);
-
   const bot = new THREE.Mesh(new THREE.CircleGeometry(r * 0.78, 16), rimMat);
   bot.rotation.x = -Math.PI / 2;
   bot.position.y = 0.01;
   grp.add(bot);
-
   return grp;
 }
 
@@ -363,17 +354,16 @@ function buildTree(scale = 1): THREE.Group {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(0.13 * scale, 0.21 * scale, 2.7 * scale, 8),
-    new THREE.MeshStandardMaterial({ color: '#593F2B', roughness: 0.92 })
+    new THREE.MeshStandardMaterial({ color: '#61452F', roughness: 0.9 })
   );
   trunk.position.y = 1.35 * scale;
   trunk.castShadow = true;
   g.add(trunk);
-
-  const greens = ['#3C742C', '#4E8C36', '#2D5C22'];
+  const greens = ['#428231', '#539A3A', '#346927'];
   for (let i = 0; i < 4; i++) {
     const foliage = new THREE.Mesh(
       new THREE.DodecahedronGeometry((0.92 + (i % 2) * 0.26) * scale, 1),
-      new THREE.MeshStandardMaterial({ color: greens[i % greens.length], roughness: 0.85 })
+      new THREE.MeshStandardMaterial({ color: greens[i % greens.length], roughness: 0.82 })
     );
     foliage.position.set(
       Math.sin(i * 2.2) * 0.48 * scale,
@@ -386,7 +376,35 @@ function buildTree(scale = 1): THREE.Group {
   return g;
 }
 
-// ──────────────────── Main LapakDurian World Builder ────────────────────
+// Parked scooter silhouette far down the sidewalk for street realism!
+function buildParkedMotor(colorHex = '#B8342A'): THREE.Group {
+  const grp = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.55, roughness: 0.3, envMapIntensity: 1.25 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: '#1F2124', roughness: 0.88 });
+  for (const wx of [-0.42, 0.44]) {
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.055, 8, 18), tireMat);
+    tire.position.set(wx, 0.23, 0);
+    tire.castShadow = true;
+    grp.add(tire);
+  }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.34), bodyMat);
+  deck.position.set(0, 0.44, 0);
+  deck.castShadow = true;
+  grp.add(deck);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.32), new THREE.MeshStandardMaterial({ color: '#222428', roughness: 0.72 }));
+  seat.position.set(-0.08, 0.60, 0);
+  grp.add(seat);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.46, 8), bodyMat);
+  stem.position.set(0.36, 0.72, 0);
+  stem.rotation.z = 0.2;
+  grp.add(stem);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.56), new THREE.MeshStandardMaterial({ color: '#2B2F36' }));
+  handle.position.set(0.31, 0.94, 0);
+  grp.add(handle);
+  return grp;
+}
+
+// ──────────────────── Main LapakDurian v2 World Builder ────────────────────
 
 export function buildLapakDurianScene(): DurianSceneHandle {
   const group = new THREE.Group();
@@ -395,67 +413,65 @@ export function buildLapakDurianScene(): DurianSceneHandle {
   asphaltTex.repeat.set(6, 3);
   const sidewalkTex = createSidewalkTexture();
   const wood = createSlattedWoodTextures();
-  const awningTex = createAwningTexture('#B63A2A', '#F6F4EF');
+  const awningTex = createAwningTexture('#C6432F', '#FAF7F0');
   const roofTex = createZincRoofTexture();
   const weaveTex = createBambooWeaveTexture();
   const dialTex = createDialTexture();
   const sealTex = createSealStickerTexture();
-  const concrete = createWeatheredConcreteTextures('#CFC7B8');
+  const concrete = createWeatheredConcreteTextures('#E2DACE');
   const roll = createRollingDoorTextures();
 
-  // ── 01 Kerangka: Road, Curb, Sidewalk, Background Ruko Row ──
+  // ── 01 Kerangka: Bright Road, Curb, Sidewalk, Opposite Ruko Row ──
   const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(36, 18),
-    new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.88, metalness: 0.04 })
+    new THREE.PlaneGeometry(44, 22),
+    new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.76, metalness: 0.08, envMapIntensity: 0.75 })
   );
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0, 7.2);
+  road.position.set(0, 0, 8.2);
   road.receiveShadow = true;
   group.add(road);
 
-  // Road white dash stripes
-  const dashMat = new THREE.MeshStandardMaterial({ color: '#ECE8DF', roughness: 0.78 });
-  for (let x = -12; x <= 12; x += 2.6) {
+  const dashMat = new THREE.MeshStandardMaterial({ color: '#F5F1E8', roughness: 0.72 });
+  for (let x = -16; x <= 16; x += 2.6) {
     const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.14), dashMat);
     dash.rotation.x = -Math.PI / 2;
     dash.position.set(x, 0.012, 3.85);
     group.add(dash);
   }
 
-  // Sidewalk pad (y = 0.08) + Curb block
   const sidewalk = new THREE.Mesh(
-    new THREE.BoxGeometry(34, 0.08, 7.6),
-    new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.9 })
+    new THREE.BoxGeometry(40, 0.08, 7.8),
+    new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.86 })
   );
-  sidewalk.position.set(0, 0.04, -2.4);
+  sidewalk.position.set(0, 0.04, -2.5);
   sidewalk.receiveShadow = true;
   group.add(sidewalk);
 
-  const curbMatA = new THREE.MeshStandardMaterial({ color: '#E8E4DA', roughness: 0.85 });
-  const curbMatB = new THREE.MeshStandardMaterial({ color: '#27292E', roughness: 0.88 });
-  for (let i = -14; i <= 14; i++) {
+  const curbMatA = new THREE.MeshStandardMaterial({ color: '#F0ECE2', roughness: 0.82 });
+  const curbMatB = new THREE.MeshStandardMaterial({ color: '#272A30', roughness: 0.84 });
+  for (let i = -18; i <= 18; i++) {
     const curb = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.11, 0.18), i % 2 === 0 ? curbMatA : curbMatB);
     curb.position.set(i * 0.96, 0.055, 1.38);
     curb.receiveShadow = true;
     group.add(curb);
   }
 
-  // Opposite Shophouse Row (Ruko — multi-part facades for depth & Celyxi quality!)
-  const rukoColors = ['#DFD5C3', '#C9D6DE', '#E5CFC2'];
+  // Opposite Shophouse Row (bright cheerful tropical Indonesian colors!)
+  const rukoColors = ['#EAE0CE', '#D2E2EC', '#F2D9C9'];
   for (let u = -1; u <= 1; u++) {
-    const rx = u * 4.9;
+    const rx = u * 4.95;
     const rz = -7.6;
     const ruko = new THREE.Group();
     ruko.position.set(rx, 0.08, rz);
 
     const wall = new THREE.Mesh(
-      new THREE.BoxGeometry(4.75, 6.2, 4.2),
+      new THREE.BoxGeometry(4.8, 6.2, 4.2),
       new THREE.MeshStandardMaterial({
         color: rukoColors[u + 1],
         map: concrete,
         bumpMap: concrete,
-        bumpScale: 0.02,
-        roughness: 0.9,
+        bumpScale: 0.018,
+        roughness: 0.84,
       })
     );
     wall.position.y = 3.1;
@@ -463,76 +479,73 @@ export function buildLapakDurianScene(): DurianSceneHandle {
     wall.receiveShadow = true;
     ruko.add(wall);
 
-    // Cornice ledge & damp bottom plinth
     const plinth = new THREE.Mesh(
-      new THREE.BoxGeometry(4.82, 0.42, 4.28),
-      new THREE.MeshStandardMaterial({ color: '#7D766A', roughness: 0.95 })
+      new THREE.BoxGeometry(4.86, 0.42, 4.28),
+      new THREE.MeshStandardMaterial({ color: '#8C8477', roughness: 0.92 })
     );
     plinth.position.y = 0.21;
     ruko.add(plinth);
     const cornice = new THREE.Mesh(
-      new THREE.BoxGeometry(4.92, 0.22, 4.42),
-      new THREE.MeshStandardMaterial({ color: '#6E665C', roughness: 0.85 })
+      new THREE.BoxGeometry(4.96, 0.24, 4.44),
+      new THREE.MeshStandardMaterial({ color: '#7D7468', roughness: 0.82 })
     );
     cornice.position.y = 6.2;
     ruko.add(cornice);
 
-    // Ground-floor rolling shutter door
     const shutter = new THREE.Mesh(
       new THREE.BoxGeometry(3.2, 2.55, 0.14),
       new THREE.MeshStandardMaterial({
         map: roll.map,
         bumpMap: roll.bumpMap,
         bumpScale: 0.03,
-        metalness: 0.45,
-        roughness: 0.55,
+        metalness: 0.42,
+        roughness: 0.48,
+        envMapIntensity: 0.95,
       })
     );
     shutter.position.set(0, 1.32, 2.12);
     ruko.add(shutter);
 
-    // Striped canopy awning
     const awning = new THREE.Mesh(
       new THREE.BoxGeometry(4.1, 0.08, 1.25),
-      new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.78 })
+      new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.72 })
     );
     awning.position.set(0, 2.86, 2.58);
     awning.rotation.x = 0.26;
     awning.castShadow = true;
     ruko.add(awning);
 
-    // Upper floor windows with trim & mullions
+    // Reflective glass windows (PMREM sky reflections!)
     for (const wx of [-1.1, 1.1]) {
       const frame = new THREE.Mesh(
         new THREE.BoxGeometry(1.18, 1.48, 0.12),
-        new THREE.MeshStandardMaterial({ color: '#4E3929', roughness: 0.75 })
+        new THREE.MeshStandardMaterial({ color: '#58412F', roughness: 0.72 })
       );
       frame.position.set(wx, 4.45, 2.11);
       ruko.add(frame);
       const glass = new THREE.Mesh(
         new THREE.PlaneGeometry(0.96, 1.26),
-        new THREE.MeshStandardMaterial({ color: '#2E4966', roughness: 0.2, metalness: 0.65 })
+        new THREE.MeshPhysicalMaterial({
+          color: '#3B668E',
+          roughness: 0.08,
+          metalness: 0.75,
+          clearcoat: 1.0,
+          envMapIntensity: 1.5,
+        })
       );
       glass.position.set(wx, 4.45, 2.18);
       ruko.add(glass);
-      const mullV = new THREE.Mesh(
-        new THREE.BoxGeometry(0.05, 1.28, 0.05),
-        new THREE.MeshStandardMaterial({ color: '#EFEBE2' })
-      );
+      const mullV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.28, 0.05), new THREE.MeshStandardMaterial({ color: '#F5F2EC' }));
       mullV.position.set(wx, 4.45, 2.2);
       ruko.add(mullV);
-      const mullH = new THREE.Mesh(
-        new THREE.BoxGeometry(0.98, 0.05, 0.05),
-        new THREE.MeshStandardMaterial({ color: '#EFEBE2' })
-      );
+      const mullH = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.05, 0.05), new THREE.MeshStandardMaterial({ color: '#F5F2EC' }));
       mullH.position.set(wx, 4.45, 2.2);
       ruko.add(mullH);
     }
 
-    // AC outdoor box detail
     const ac = new THREE.Mesh(
       new THREE.BoxGeometry(0.68, 0.46, 0.28),
-      new THREE.MeshStandardMaterial({ color: '#E6E8EA', roughness: 0.6 })
+      new THREE.MeshStandardMaterial({ color: '#EEF0F2', roughness: 0.55 })
     );
     ac.position.set(1.9, 3.65, 2.24);
     ruko.add(ac);
@@ -540,114 +553,128 @@ export function buildLapakDurianScene(): DurianSceneHandle {
     group.add(ruko);
   }
 
-  // Flanking trees & electric utility pole
+  // Flanking trees, parked scooters, electric utility pole & catenary wires
   const treeL = buildTree(1.25);
-  treeL.position.set(-4.1, 0.08, -2.5);
+  treeL.position.set(-4.3, 0.08, -2.5);
   group.add(treeL);
-  const treeR = buildTree(1.1);
-  treeR.position.set(4.0, 0.08, -2.8);
+  const treeR = buildTree(1.12);
+  treeR.position.set(4.2, 0.08, -2.8);
   group.add(treeR);
 
+  const motor1 = buildParkedMotor('#C2392B');
+  motor1.position.set(-3.15, 0.08, -1.55);
+  motor1.rotation.y = 0.28;
+  group.add(motor1);
+  const motor2 = buildParkedMotor('#2D6CA2');
+  motor2.position.set(3.25, 0.08, -1.75);
+  motor2.rotation.y = -0.35;
+  group.add(motor2);
+
   const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.075, 0.11, 7.6, 10),
-    new THREE.MeshStandardMaterial({ color: '#5A5E63', roughness: 0.72, metalness: 0.3 })
+    new THREE.CylinderGeometry(0.075, 0.11, 7.8, 10),
+    new THREE.MeshStandardMaterial({ color: '#61666C', roughness: 0.68, metalness: 0.35 })
   );
-  pole.position.set(2.9, 3.88, -1.65);
+  pole.position.set(2.95, 3.98, -1.65);
   pole.castShadow = true;
   group.add(pole);
 
-  // Power cables catenary
-  const wireMat = new THREE.MeshBasicMaterial({ color: '#1B1C20' });
+  const wireMat = new THREE.MeshBasicMaterial({ color: '#1E2024' });
   for (let w = 0; w < 2; w++) {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-8.5, 5.4 + w * 0.28, -2.2),
-      new THREE.Vector3(-2.5, 4.95 + w * 0.25, -1.9),
-      new THREE.Vector3(2.9, 5.5 + w * 0.28, -1.65),
-      new THREE.Vector3(8.5, 5.1 + w * 0.26, -2.1),
+      new THREE.Vector3(-10, 5.5 + w * 0.28, -2.2),
+      new THREE.Vector3(-2.5, 5.0 + w * 0.25, -1.9),
+      new THREE.Vector3(2.95, 5.55 + w * 0.28, -1.65),
+      new THREE.Vector3(10, 5.15 + w * 0.26, -2.1),
     ]);
-    const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.014, 5, false), wireMat);
-    group.add(wire);
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.014, 5, false), wireMat));
   }
 
-  // ── 02 Stall Canopy (Lapak Durian) ──
+  // ── 02 Stall Canopy (FIX #1: Signboard mounted CLEARLY IN FRONT of roof edge!) ──
   const canopyGrp = new THREE.Group();
   canopyGrp.position.set(0, 0.08, -0.32);
 
-  const postMat = new THREE.MeshStandardMaterial({ color: '#3E4852', metalness: 0.5, roughness: 0.55 });
+  const postMat = new THREE.MeshStandardMaterial({ color: '#45515C', metalness: 0.55, roughness: 0.45, envMapIntensity: 1.0 });
   const postCoords: Array<[number, number]> = [
-    [-1.65, -0.95],
-    [1.65, -0.95],
-    [-1.65, 0.98],
-    [1.65, 0.98],
+    [-1.72, -0.95],
+    [1.72, -0.95],
+    [-1.72, 0.98],
+    [1.72, 0.98],
   ];
   for (const [px, pz] of postCoords) {
-    const h = pz < 0 ? 2.72 : 2.52;
+    const h = pz < 0 ? 2.76 : 2.56;
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, h, 8), postMat);
     p.position.set(px, h / 2, pz);
     p.castShadow = true;
     canopyGrp.add(p);
   }
 
-  // Slanted corrugated zinc roof
   const roof = new THREE.Mesh(
-    new THREE.BoxGeometry(3.85, 0.06, 2.55),
-    new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.62, metalness: 0.42 })
+    new THREE.BoxGeometry(3.96, 0.06, 2.55),
+    new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.54, metalness: 0.48, envMapIntensity: 1.15 })
   );
-  roof.position.set(0, 2.66, 0.04);
-  roof.rotation.x = 0.095;
+  roof.position.set(0, 2.68, 0.0);
+  roof.rotation.x = 0.09;
   roof.castShadow = true;
   roof.receiveShadow = true;
   canopyGrp.add(roof);
 
-  // Front fascia beam + Hanging Papan "TIMBANGAN JUJUR SEJAK 1998"
+  // Clean fascia behind signboard
   const fascia = new THREE.Mesh(
-    new THREE.BoxGeometry(3.68, 0.11, 0.08),
-    new THREE.MeshStandardMaterial({ color: '#6E4826', roughness: 0.8 })
+    new THREE.BoxGeometry(3.78, 0.11, 0.08),
+    new THREE.MeshStandardMaterial({ color: '#78502C', roughness: 0.78 })
   );
-  fascia.position.set(0, 2.48, 0.98);
+  fascia.position.set(0, 2.50, 1.02);
   canopyGrp.add(fascia);
 
+  // FIX #1: Signboard placed cleanly at z = 1.40, y = 2.34 (100% OUTSIDE roof edge, ZERO CLIPPING!)
   const signboard = createSignboardMesh({
-    width: 2.38,
-    height: 0.54,
+    width: 2.58,
+    height: 0.58,
     bgColor: '#16355C',
-    borderColor: '#E8C15A',
+    borderColor: '#F0C75E',
     title: 'TIMBANGAN JUJUR',
     subtitle: 'SEJAK 1998 • DURIAN PILIHAN',
   });
-  signboard.position.set(0, 2.54, 1.06);
+  signboard.position.set(0, 2.34, 1.40);
   canopyGrp.add(signboard);
 
-  // Hanging golden warm bulbs (swing gently in wind!)
+  // Support brackets holding signboard cleanly forward
+  for (const bx of [-0.95, 0.95]) {
+    const br = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.40), postMat);
+    br.position.set(bx, 2.48, 1.20);
+    canopyGrp.add(br);
+  }
+
+  // Hanging golden warm bulbs (gentle wind sway!)
   const bulbHandles: THREE.Group[] = [];
   const bulbGlowMat = new THREE.MeshStandardMaterial({
-    color: '#FFF4C8',
-    emissive: new THREE.Color('#FFB84A'),
-    emissiveIntensity: 2.1,
-    roughness: 0.2,
+    color: '#FFF6D6',
+    emissive: new THREE.Color('#FFBE55'),
+    emissiveIntensity: 2.2,
+    roughness: 0.18,
   });
-  for (const bx of [-1.25, 0, 1.25]) {
+  for (const bx of [-1.35, 0, 1.35]) {
     const bPivot = new THREE.Group();
-    bPivot.position.set(bx, 2.46, 0.86);
+    bPivot.position.set(bx, 2.46, 0.88);
     const cord = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.008, 0.008, 0.26, 6),
+      new THREE.CylinderGeometry(0.008, 0.008, 0.24, 6),
       new THREE.MeshBasicMaterial({ color: '#1E1D1C' })
     );
-    cord.position.y = -0.13;
+    cord.position.y = -0.12;
     bPivot.add(cord);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), bulbGlowMat);
-    bulb.position.y = -0.28;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), bulbGlowMat);
+    bulb.position.y = -0.25;
     bPivot.add(bulb);
     canopyGrp.add(bPivot);
     bulbHandles.push(bPivot);
   }
-  const stallLight = new THREE.PointLight('#FFCA78', 2.4, 5.8, 1.6);
-  stallLight.position.set(0, 2.18, 0.72);
+  const stallLight = new THREE.PointLight('#FFE2B0', 3.4, 8.8, 1.5);
+  stallLight.position.set(0, 2.15, 0.95);
   canopyGrp.add(stallLight);
 
   group.add(canopyGrp);
 
-  // ── Wooden Stall Table (meja_lapak_kayu, top @ y = 0.84) ──
+  // ── Wooden Stall Table (FIX #2: Slightly lower tabletop @ y = 0.70 so ZERO faces occluded!) ──
   const tableGrp = new THREE.Group();
   tableGrp.position.set(0, 0.08, 0.28);
 
@@ -655,97 +682,97 @@ export function buildLapakDurianScene(): DurianSceneHandle {
     map: wood.map,
     bumpMap: wood.bumpMap,
     bumpScale: 0.02,
-    roughness: 0.82,
+    roughness: 0.78,
   });
-  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.07, 0.78), woodMat);
-  tabletop.position.y = 0.725;
+  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.065, 0.78), woodMat);
+  tabletop.position.y = 0.5875; // top surface = 0.08 + 0.62 = 0.70 m!
   tabletop.castShadow = true;
   tabletop.receiveShadow = true;
   tableGrp.add(tabletop);
 
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.14, 0.64), new THREE.MeshStandardMaterial({ color: '#6E4A2C', roughness: 0.88 }));
-  apron.position.y = 0.62;
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(2.20, 0.11, 0.64), new THREE.MeshStandardMaterial({ color: '#78502C', roughness: 0.85 }));
+  apron.position.y = 0.50;
   tableGrp.add(apron);
 
   for (const [lx, lz] of [
-    [-1.04, -0.29],
-    [1.04, -0.29],
-    [-1.04, 0.29],
-    [1.04, 0.29],
+    [-1.08, -0.29],
+    [1.08, -0.29],
+    [-1.08, 0.29],
+    [1.08, 0.29],
   ]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.69, 0.085), woodMat);
-    leg.position.set(lx, 0.345, lz);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.56, 0.082), woodMat);
+    leg.position.set(lx, 0.28, lz);
     leg.castShadow = true;
     tableGrp.add(leg);
   }
-  // Low shelf
-  const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.035, 0.54), woodMat);
-  shelf.position.y = 0.24;
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.032, 0.54), woodMat);
+  shelf.position.y = 0.20;
   shelf.receiveShadow = true;
   tableGrp.add(shelf);
 
-  // Blue plastic stool & bamboo durian baskets clutter
+  // Bamboo durian baskets clutter
   const basketL = buildBambooBasket(weaveTex, 0.26, 0.32);
-  basketL.position.set(-1.38, 0, 0.16);
+  basketL.position.set(-1.42, 0, 0.16);
   tableGrp.add(basketL);
-  const basketDur1 = buildDurian(0.115, '#7E9134');
-  basketDur1.position.set(-1.42, 0.32, 0.12);
-  tableGrp.add(basketDur1);
-  const basketDur2 = buildDurian(0.105, '#919E3E');
-  basketDur2.position.set(-1.30, 0.35, 0.22);
-  tableGrp.add(basketDur2);
+  const bDur1 = buildDurian(0.11, '#849636');
+  bDur1.position.set(-1.46, 0.32, 0.12);
+  tableGrp.add(bDur1);
+  const bDur2 = buildDurian(0.10, '#96A440');
+  bDur2.position.set(-1.34, 0.35, 0.22);
+  tableGrp.add(bDur2);
 
   const basketR = buildBambooBasket(weaveTex, 0.26, 0.32);
-  basketR.position.set(1.38, 0, 0.18);
+  basketR.position.set(1.42, 0, 0.18);
   tableGrp.add(basketR);
-  const basketDur3 = buildDurian(0.115, '#869539');
-  basketDur3.position.set(1.36, 0.33, 0.14);
-  tableGrp.add(basketDur3);
+  const bDur3 = buildDurian(0.11, '#8C9D3A');
+  bDur3.position.set(1.40, 0.33, 0.14);
+  tableGrp.add(bDur3);
 
-  // Spare table durians + bottle
-  const spareDur = buildDurian(0.105, '#8F9B3B');
-  spareDur.position.set(-0.66, 0.88, 0.02);
+  const spareDur = buildDurian(0.10, '#92A03D');
+  spareDur.position.set(-0.78, 0.72, 0.02);
   tableGrp.add(spareDur);
-  const spareDur2 = buildDurian(0.098, '#7A8930');
-  spareDur2.position.set(0.68, 0.87, 0.04);
+  const spareDur2 = buildDurian(0.095, '#7F8F34');
+  spareDur2.position.set(0.78, 0.71, 0.04);
   tableGrp.add(spareDur2);
 
   const waterCup = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.042, 0.036, 0.11, 12),
-    new THREE.MeshStandardMaterial({ color: '#DDEEF9', transparent: true, opacity: 0.72, roughness: 0.12 })
+    new THREE.CylinderGeometry(0.04, 0.035, 0.105, 12),
+    new THREE.MeshPhysicalMaterial({ color: '#E6F4FC', transparent: true, opacity: 0.76, roughness: 0.08, clearcoat: 1.0, envMapIntensity: 1.5 })
   );
-  waterCup.position.set(0.86, 0.815, -0.18);
+  waterCup.position.set(0.96, 0.675, -0.18);
   tableGrp.add(waterCup);
 
   group.add(tableGrp);
 
-  // ── HERO PROP: Classic Green Sitting Scale (timbangan_duduk) @ (0, 0.84, 0.34) ──
+  // ── HERO PROP: Classic Green Sitting Scale (y = 0.70 m, compact 0.88x so ALL faces shine clearly!) ──
   const scaleGrp = new THREE.Group();
-  scaleGrp.position.set(0, 0.84, 0.34);
+  scaleGrp.position.set(0, 0.70, 0.36);
+  scaleGrp.scale.setScalar(0.88);
 
   const greenBodyMat = new THREE.MeshStandardMaterial({
     color: '#2D7B59',
-    metalness: 0.42,
-    roughness: 0.38,
+    metalness: 0.48,
+    roughness: 0.30,
+    envMapIntensity: 1.25,
   });
   const darkMetalMat = new THREE.MeshStandardMaterial({
     color: '#242A2F',
-    metalness: 0.78,
-    roughness: 0.34,
+    metalness: 0.82,
+    roughness: 0.28,
+    envMapIntensity: 1.3,
   });
   const brushedSteelMat = new THREE.MeshStandardMaterial({
-    color: '#D5DEE6',
-    metalness: 0.82,
-    roughness: 0.25,
+    color: '#DFE6ED',
+    metalness: 0.90,
+    roughness: 0.18,
+    envMapIntensity: 1.55,
   });
 
-  // Base foot
   const sBase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.055, 0.24), greenBodyMat);
   sBase.position.y = 0.0275;
   sBase.castShadow = true;
   scaleGrp.add(sBase);
 
-  // Main dial drum facing +Z (toward camera!)
   const drumGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.14, 32);
   drumGeo.rotateX(Math.PI / 2);
   const drum = new THREE.Mesh(drumGeo, greenBodyMat);
@@ -753,7 +780,6 @@ export function buildLapakDurianScene(): DurianSceneHandle {
   drum.castShadow = true;
   scaleGrp.add(drum);
 
-  // Crisp 1024px Dial Face
   const dialFace = new THREE.Mesh(
     new THREE.CircleGeometry(0.132, 32),
     new THREE.MeshBasicMaterial({ map: dialTex })
@@ -761,38 +787,34 @@ export function buildLapakDurianScene(): DurianSceneHandle {
   dialFace.position.set(0, 0.19, 0.072);
   scaleGrp.add(dialFace);
 
-  // Animated 3D Red Needle Pivot!
   const needlePivot = new THREE.Group();
   needlePivot.position.set(0, 0.19, 0.076);
   const needleBlade = new THREE.Mesh(
     new THREE.BoxGeometry(0.011, 0.112, 0.005),
-    new THREE.MeshStandardMaterial({ color: '#D62828', roughness: 0.3 })
+    new THREE.MeshStandardMaterial({ color: '#D62828', roughness: 0.25 })
   );
   needleBlade.position.y = 0.044;
   needlePivot.add(needleBlade);
-  const needleCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.014, 0.014, 0.012, 12),
-    darkMetalMat
-  );
+  const needleCap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 12), darkMetalMat);
   needleCap.rotation.x = Math.PI / 2;
   needlePivot.add(needleCap);
   scaleGrp.add(needlePivot);
 
-  // Glass dial cover ring
   const dialGlass = new THREE.Mesh(
     new THREE.CircleGeometry(0.134, 32),
     new THREE.MeshPhysicalMaterial({
       color: '#FFFFFF',
       transparent: true,
-      opacity: 0.14,
-      roughness: 0.08,
-      metalness: 0.1,
+      opacity: 0.16,
+      roughness: 0.06,
+      metalness: 0.2,
+      clearcoat: 1.0,
+      envMapIntensity: 1.7,
     })
   );
   dialGlass.position.set(0, 0.19, 0.081);
   scaleGrp.add(dialGlass);
 
-  // Open Support Neck (leaves clean VISIBLE GAP for magnet in Shot 4 macro!)
   const neckL = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.16, 10), brushedSteelMat);
   neckL.position.set(-0.07, 0.365, -0.02);
   scaleGrp.add(neckL);
@@ -800,7 +822,7 @@ export function buildLapakDurianScene(): DurianSceneHandle {
   neckR.position.set(0.07, 0.365, -0.02);
   scaleGrp.add(neckR);
 
-  // Brushed Stainless Steel Concave Pan (LatheGeometry!)
+  // Reflective stainless steel concave pan (LatheGeometry + RTX-like sky envMap!)
   const panProfile = [
     new THREE.Vector2(0.0, 0.0),
     new THREE.Vector2(0.12, 0.0),
@@ -811,61 +833,66 @@ export function buildLapakDurianScene(): DurianSceneHandle {
     new THREE.Vector2(0.188, 0.032),
     new THREE.Vector2(0.0, 0.008),
   ];
-  const panGeo = new THREE.LatheGeometry(panProfile, 36);
-  const pan = new THREE.Mesh(panGeo, brushedSteelMat);
+  const pan = new THREE.Mesh(new THREE.LatheGeometry(panProfile, 36), brushedSteelMat);
   pan.position.set(0, 0.435, 0);
   pan.castShadow = true;
   pan.receiveShadow = true;
   scaleGrp.add(pan);
 
-  // SECRET BLACK NEODYMIUM MAGNET glued underneath pan center (EXPOSED in Shot 4!)
+  // Secret Cloth Curtain hiding the underside magnet until Beat 7!
+  const clothCover = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.15, 0.11, 18, 1, true),
+    new THREE.MeshStandardMaterial({ color: '#8F362C', roughness: 0.92, side: THREE.DoubleSide })
+  );
+  clothCover.position.set(0, 0.38, 0.0);
+  scaleGrp.add(clothCover);
+
+  // Removable Secret Black Neodymium Magnet Group
+  const magnetGrp = new THREE.Group();
+  magnetGrp.position.set(0, 0.422, 0.01);
   const magnet = new THREE.Mesh(
     new THREE.CylinderGeometry(0.052, 0.052, 0.028, 24),
-    new THREE.MeshStandardMaterial({ color: '#171A1F', metalness: 0.72, roughness: 0.28 })
+    new THREE.MeshStandardMaterial({ color: '#171A1F', metalness: 0.78, roughness: 0.24, envMapIntensity: 1.3 })
   );
-  magnet.position.set(0, 0.422, 0.01);
   magnet.castShadow = true;
-  scaleGrp.add(magnet);
+  magnetGrp.add(magnet);
   const magnetRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.052, 0.004, 8, 24),
-    new THREE.MeshStandardMaterial({ color: '#E03E36', emissive: '#9B1F1B', emissiveIntensity: 0.35 })
+    new THREE.TorusGeometry(0.052, 0.0045, 8, 24),
+    new THREE.MeshStandardMaterial({ color: '#E64239', emissive: '#9B1F1B', emissiveIntensity: 0.42 })
   );
   magnetRing.rotation.x = Math.PI / 2;
-  magnetRing.position.set(0, 0.409, 0.01);
-  scaleGrp.add(magnetRing);
+  magnetRing.position.y = -0.013;
+  magnetGrp.add(magnetRing);
+  scaleGrp.add(magnetGrp);
 
-  // Hero Durian on Scale Pan
-  const heroDurian = buildDurian(0.118, '#8B9A3A');
-  heroDurian.position.set(0, 0.565, 0);
+  const heroDurian = buildDurian(0.112, '#8F9F3C');
+  heroDurian.position.set(0, 0.562, 0);
   scaleGrp.add(heroDurian);
 
-  // Official Seal Sticker "DITERA ULANG" (revealed in Shot 6!)
   const sealMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.16, 0.08),
+    new THREE.PlaneGeometry(0.165, 0.085),
     new THREE.MeshBasicMaterial({ map: sealTex })
   );
-  sealMesh.position.set(0.095, 0.06, 0.123);
+  sealMesh.position.set(0.095, 0.062, 0.123);
   sealMesh.rotation.z = -0.06;
   sealMesh.visible = false;
   scaleGrp.add(sealMesh);
 
-  // 3D Chrome Iron Key (glides up & SNAPS onto magnet in Shot 4!)
   const macroKey = buildIronKey();
   macroKey.visible = false;
   scaleGrp.add(macroKey);
 
-  // 3D Snap FX: Shock Ring + Metallic Sparks (ALL REAL 3D!)
   const shockRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.065, 0.008, 10, 28),
-    new THREE.MeshBasicMaterial({ color: '#FFE055', transparent: true, opacity: 0.9 })
+    new THREE.TorusGeometry(0.065, 0.0085, 10, 28),
+    new THREE.MeshBasicMaterial({ color: '#FFE055', transparent: true, opacity: 0.92 })
   );
   shockRing.rotation.x = Math.PI / 2;
   shockRing.position.set(0, 0.402, 0.01);
   shockRing.visible = false;
   scaleGrp.add(shockRing);
 
-  const sparkCount = 14;
-  const sparkGeo = new THREE.OctahedronGeometry(0.014, 0);
+  const sparkCount = 16;
+  const sparkGeo = new THREE.OctahedronGeometry(0.015, 0);
   const sparkMat = new THREE.MeshBasicMaterial({ color: '#FFE577' });
   const sparks = new THREE.InstancedMesh(sparkGeo, sparkMat, sparkCount);
   sparks.visible = false;
@@ -873,18 +900,17 @@ export function buildLapakDurianScene(): DurianSceneHandle {
 
   group.add(scaleGrp);
 
-  // ── 3D FX: Key Glint Star (Shot 3), Sweatdrop + "!" Mark (Shot 5) ──
+  // ── 3D FX: Key Glint Star, Sweatdrop + "!", Clouds, Dust, Confetti, Flies ──
   const glintGrp = new THREE.Group();
   const glintMat = new THREE.MeshBasicMaterial({ color: '#FFF7B0' });
-  const gH = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), glintMat);
-  gH.scale.set(2.1, 0.28, 0.28);
-  const gV = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), glintMat);
-  gV.scale.set(0.28, 2.1, 0.28);
+  const gH = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), glintMat);
+  gH.scale.set(2.2, 0.28, 0.28);
+  const gV = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), glintMat);
+  gV.scale.set(0.28, 2.2, 0.28);
   glintGrp.add(gH, gV);
   glintGrp.visible = false;
   group.add(glintGrp);
 
-  // Glossy 3D Sweatdrop + Exclamation Mark "!" next to Hendra
   const sweatGrp = new THREE.Group();
   const dropProfile = [
     new THREE.Vector2(0, 0),
@@ -893,15 +919,15 @@ export function buildLapakDurianScene(): DurianSceneHandle {
     new THREE.Vector2(0.025, 0.095),
     new THREE.Vector2(0.0, 0.135),
   ];
-  const sweatMat = new THREE.MeshStandardMaterial({
+  const sweatMat = new THREE.MeshPhysicalMaterial({
     color: '#8CD8FF',
     emissive: '#3CA7E6',
-    emissiveIntensity: 0.45,
-    roughness: 0.1,
-    metalness: 0.2,
+    emissiveIntensity: 0.42,
+    roughness: 0.08,
+    clearcoat: 1.0,
+    envMapIntensity: 1.6,
   });
-  const sweatDrop = new THREE.Mesh(new THREE.LatheGeometry(dropProfile, 14), sweatMat);
-  sweatGrp.add(sweatDrop);
+  sweatGrp.add(new THREE.Mesh(new THREE.LatheGeometry(dropProfile, 14), sweatMat));
   sweatGrp.visible = false;
   group.add(sweatGrp);
 
@@ -909,8 +935,8 @@ export function buildLapakDurianScene(): DurianSceneHandle {
   const bangMat = new THREE.MeshStandardMaterial({
     color: '#E6392E',
     emissive: '#9B1610',
-    emissiveIntensity: 0.3,
-    roughness: 0.3,
+    emissiveIntensity: 0.35,
+    roughness: 0.28,
   });
   const bangBar = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.22, 0.055), bangMat);
   bangBar.position.y = 0.16;
@@ -920,33 +946,39 @@ export function buildLapakDurianScene(): DurianSceneHandle {
   bangGrp.visible = false;
   group.add(bangGrp);
 
-  // ── 3D Living Environment: Layered Clouds, Golden Dust Motes, Buzzing Flies ──
-  const cloudMat = new THREE.MeshBasicMaterial({ color: '#FFF7EC', transparent: true, opacity: 0.82 });
+  const cloudMat = new THREE.MeshBasicMaterial({ color: '#FFFBF4', transparent: true, opacity: 0.88 });
   const clouds: THREE.Group[] = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const cg = new THREE.Group();
     for (let b = 0; b < 3; b++) {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(2.2 + b * 0.4, 10, 8), cloudMat);
-      puff.scale.set(1.5, 0.55, 0.7);
-      puff.position.set((b - 1) * 2.4, (b === 1 ? 0.6 : 0), 0);
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(2.3 + b * 0.45, 10, 8), cloudMat);
+      puff.scale.set(1.55, 0.56, 0.72);
+      puff.position.set((b - 1) * 2.5, b === 1 ? 0.65 : 0, 0);
       cg.add(puff);
     }
-    cg.position.set(-22 + i * 11, 14 + (i % 2) * 3, -34 - (i % 3) * 8);
+    cg.position.set(-26 + i * 11, 13 + (i % 2) * 3.2, -32 - (i % 3) * 8);
     group.add(cg);
     clouds.push(cg);
   }
 
-  const dustCount = 36;
-  const dustGeo = new THREE.SphereGeometry(0.016, 6, 6);
-  const dustMat = new THREE.MeshBasicMaterial({ color: '#FFE8A8', transparent: true, opacity: 0.72 });
+  const dustCount = 42;
+  const dustGeo = new THREE.SphereGeometry(0.015, 6, 6);
+  const dustMat = new THREE.MeshBasicMaterial({ color: '#FFF0BD', transparent: true, opacity: 0.72 });
   const dust = new THREE.InstancedMesh(dustGeo, dustMat, dustCount);
   const dustSeeds = Array.from({ length: dustCount }, (_, i) => ({
-    x: ((i * 73) % 100) / 25 - 2.0,
-    y: 0.7 + ((i * 41) % 100) / 48,
-    z: ((i * 59) % 100) / 35 - 1.2,
+    x: ((i * 73) % 100) / 22 - 2.2,
+    y: 0.65 + ((i * 41) % 100) / 42,
+    z: ((i * 59) % 100) / 34 - 1.2,
     ph: i * 1.13,
   }));
   group.add(dust);
+
+  const confCount = 32;
+  const confGeo = new THREE.BoxGeometry(0.032, 0.032, 0.008);
+  const confMat = new THREE.MeshStandardMaterial({ color: '#FFE055', emissive: '#D49A18', emissiveIntensity: 0.4 });
+  const confetti = new THREE.InstancedMesh(confGeo, confMat, confCount);
+  confetti.visible = false;
+  group.add(confetti);
 
   const flies: THREE.Mesh[] = [];
   const flyGeo = new THREE.SphereGeometry(0.014, 6, 6);
@@ -957,20 +989,19 @@ export function buildLapakDurianScene(): DurianSceneHandle {
     flies.push(fl);
   }
 
-  // ── 4 Plump 2D Characters (Standar KARAKTER_2D_BERISI_DAN_DUNIA_REALISTIS.md) ──
+  // ── 4 Plump 2D Characters (Zero-Robot v2!) ──
   const defaultPose: PlumpPoseOpts = { expr: 'neutral' };
   const chars: Record<DurianRole, PlumpCharHandle> = {
-    hendra: createPlumpCharacter('hendra', defaultPose, 1.68),
-    ningsih: createPlumpCharacter('ningsih', defaultPose, 1.60),
-    slamet: createPlumpCharacter('slamet', defaultPose, 1.67),
-    arif: createPlumpCharacter('arif', defaultPose, 1.69),
+    hendra: createPlumpCharacter('hendra', defaultPose, 1.72),
+    ningsih: createPlumpCharacter('ningsih', defaultPose, 1.64),
+    slamet: createPlumpCharacter('slamet', defaultPose, 1.71),
+    arif: createPlumpCharacter('arif', defaultPose, 1.73),
   };
   (Object.keys(chars) as DurianRole[]).forEach((r) => {
     chars[r].group.position.set(0, 0.08, -0.46);
     group.add(chars[r].group);
   });
 
-  // Reusable scratch objects (zero GC churn per frame)
   const dummy = new THREE.Object3D();
 
   return {
@@ -978,71 +1009,89 @@ export function buildLapakDurianScene(): DurianSceneHandle {
     update(st, camPos) {
       const t = st.t;
 
-      // 1. Scale spring needle rotation (clockwise 0..5 KG)
-      const needleAng = -(st.needleKg / 5.0) * Math.PI * 2;
-      needlePivot.rotation.z = needleAng;
+      // 1. Scale needle + subtle durian settle bounce
+      needlePivot.rotation.z = -(st.needleKg / 5.0) * Math.PI * 2;
+      heroDurian.rotation.y = Math.sin(t * 0.45) * 0.14;
 
-      // Subtle hero durian bob when scale reacts
-      heroDurian.position.y = 0.565 + (st.shotId === 1 ? Math.sin(t * 14) * 0.008 * Math.exp(-Math.max(0, t - 2.05) * 3.0) : 0);
-      heroDurian.rotation.y = Math.sin(t * 0.4) * 0.14;
+      // 2. Cloth curtain hiding underside magnet (pulls away cleanly in Beat 7!)
+      clothCover.visible = st.showClothCover;
+      if (st.showClothCover) {
+        clothCover.position.x = st.clothPeelP * 0.38;
+        clothCover.position.y = 0.38 - st.clothPeelP * 0.12;
+        clothCover.rotation.z = -st.clothPeelP * 0.7;
+      }
 
-      // 2. Seal sticker (Shot 6)
+      // 3. Magnet removal in Beat 11
+      magnetGrp.position.y = st.magnetRemoved ? 0.16 : 0.422;
+      magnetGrp.visible = !st.magnetRemoved;
+
+      // 4. Official Seal Sticker
       sealMesh.visible = st.showSeal;
 
-      // 3. Hanging bulbs gentle breeze sway
+      // 5. Bulbs sway, clouds drift, dust motes, flies
       bulbHandles.forEach((bh, idx) => {
-        bh.rotation.z = Math.sin(t * 1.45 + idx * 1.1) * 0.065;
-        bh.rotation.x = Math.cos(t * 1.1 + idx * 0.8) * 0.03;
+        bh.rotation.z = Math.sin(t * 1.5 + idx * 1.1) * 0.068;
+        bh.rotation.x = Math.cos(t * 1.15 + idx * 0.8) * 0.032;
       });
-
-      // 4. Clouds drift
       clouds.forEach((cg, idx) => {
-        cg.position.x = -24 + (((idx * 11 + t * 0.35) % 48) + 48) % 48;
+        cg.position.x = -28 + (((idx * 11 + t * 0.42) % 56) + 56) % 56;
       });
-
-      // 5. Golden dust motes drift
       for (let i = 0; i < dustCount; i++) {
         const sd = dustSeeds[i];
         dummy.position.set(
-          sd.x + Math.sin(t * 0.55 + sd.ph) * 0.18,
-          sd.y + Math.sin(t * 0.42 + sd.ph * 1.4) * 0.14,
-          sd.z + Math.cos(t * 0.48 + sd.ph) * 0.14
+          sd.x + Math.sin(t * 0.58 + sd.ph) * 0.20,
+          sd.y + Math.sin(t * 0.44 + sd.ph * 1.4) * 0.14,
+          sd.z + Math.cos(t * 0.50 + sd.ph) * 0.16
         );
-        const sc = 0.65 + 0.4 * Math.sin(t * 2.1 + sd.ph);
-        dummy.scale.setScalar(sc);
+        dummy.scale.setScalar(0.65 + 0.42 * Math.sin(t * 2.1 + sd.ph));
         dummy.updateMatrix();
         dust.setMatrixAt(i, dummy.matrix);
       }
       dust.instanceMatrix.needsUpdate = true;
 
-      // 6. Buzzing 3D flies near baskets
       flies.forEach((fl, i) => {
-        const side = i === 0 ? -1.36 : 1.36;
+        const side = i === 0 ? -1.4 : 1.4;
         fl.position.set(
-          side + Math.cos(t * (4.2 + i) + i * 2) * 0.18,
-          0.58 + Math.sin(t * (6.1 + i)) * 0.1,
-          0.44 + Math.sin(t * (3.7 + i) + i) * 0.16
+          side + Math.cos(t * (4.2 + i) + i * 2) * 0.20,
+          0.58 + Math.sin(t * (6.1 + i)) * 0.12,
+          0.44 + Math.sin(t * (3.7 + i) + i) * 0.18
         );
       });
 
-      // 7. Shot 3 Key Glint Star
-      glintGrp.visible = st.showKeyGlint;
-      if (st.showKeyGlint) {
-        glintGrp.position.set(0.28, 1.48 + Math.sin(t * 3) * 0.015, -0.26);
-        glintGrp.rotation.z = t * 2.8;
-        const gs = 0.72 + Math.sin(t * 10) * 0.36;
-        glintGrp.scale.setScalar(gs);
+      // 6. Celebration confetti sparkles in Beat 12
+      confetti.visible = st.showConfetti;
+      if (st.showConfetti) {
+        for (let i = 0; i < confCount; i++) {
+          const ph = i * 0.91;
+          dummy.position.set(
+            Math.sin(ph * 3.1) * 1.85,
+            2.35 - (((t * 0.72 + ph) % 2.1) + 2.1) % 2.1,
+            -0.25 + Math.cos(ph * 2.3) * 0.9
+          );
+          dummy.rotation.set(t * 2.4 + ph, t * 3.1, ph);
+          dummy.scale.setScalar(0.85 + 0.3 * Math.sin(t * 5 + ph));
+          dummy.updateMatrix();
+          confetti.setMatrixAt(i, dummy.matrix);
+        }
+        confetti.instanceMatrix.needsUpdate = true;
       }
 
-      // 8. Shot 4 Macro Iron Key -> Magnet Snap + 3D Sparks + Shock Ring!
+      // 7. Shot Key Glint Star
+      glintGrp.visible = st.showKeyGlint;
+      if (st.showKeyGlint) {
+        glintGrp.position.set(st.actorPos.ningsih[0] + 0.34, 1.56 + Math.sin(t * 3.5) * 0.02, st.actorPos.ningsih[2] + 0.14);
+        glintGrp.rotation.z = t * 3.0;
+        glintGrp.scale.setScalar(0.75 + Math.sin(t * 11) * 0.36);
+      }
+
+      // 8. Macro Iron Key -> Magnet Snap + 3D Sparks + Shock Ring!
       macroKey.visible = st.showMacroFX;
       if (st.showMacroFX) {
-        const p = st.keyAttachP;
-        const e = 1 - Math.pow(1 - p, 3);
+        const e = 1 - Math.pow(1 - st.keyAttachP, 3);
         macroKey.position.set(
-          THREE.MathUtils.lerp(0.22, 0.0, e),
-          THREE.MathUtils.lerp(0.24, 0.365, e),
-          THREE.MathUtils.lerp(0.14, 0.01, e)
+          THREE.MathUtils.lerp(0.24, 0.0, e),
+          THREE.MathUtils.lerp(0.23, 0.365, e),
+          THREE.MathUtils.lerp(0.16, 0.01, e)
         );
         macroKey.rotation.set(0, 0.35 * (1 - e), THREE.MathUtils.lerp(-0.55, 0.0, e));
       }
@@ -1051,15 +1100,15 @@ export function buildLapakDurianScene(): DurianSceneHandle {
       sparks.visible = st.snapBurstP > 0 && st.snapBurstP < 1;
       if (shockRing.visible) {
         const bp = st.snapBurstP;
-        shockRing.scale.setScalar(0.6 + bp * 2.8);
+        shockRing.scale.setScalar(0.6 + bp * 3.0);
         (shockRing.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - bp);
         for (let i = 0; i < sparkCount; i++) {
           const ang = (i / sparkCount) * Math.PI * 2;
           const spd = 0.06 + (i % 3) * 0.04;
           dummy.position.set(
-            Math.cos(ang) * spd * bp * 3.0,
-            0.405 + Math.sin(bp * Math.PI) * 0.03 - bp * 0.06,
-            0.01 + Math.sin(ang) * spd * bp * 3.0
+            Math.cos(ang) * spd * bp * 3.1,
+            0.405 + Math.sin(bp * Math.PI) * 0.035 - bp * 0.06,
+            0.01 + Math.sin(ang) * spd * bp * 3.1
           );
           dummy.scale.setScalar(Math.max(0.01, 1 - bp));
           dummy.rotation.set(bp * 6, i, bp * 4);
@@ -1069,46 +1118,41 @@ export function buildLapakDurianScene(): DurianSceneHandle {
         sparks.instanceMatrix.needsUpdate = true;
       }
 
-      // 9. Shot 5 Sweatdrop + "!" Mark next to Hendra
+      // 9. Sweatdrop + "!" Mark next to Hendra
       sweatGrp.visible = st.showSweatBang;
       bangGrp.visible = st.showSweatBang;
       if (st.showSweatBang) {
-        const dropCycle = ((t - 14.3) % 1.2 + 1.2) % 1.2;
-        sweatGrp.position.set(0.24, 1.56 - dropCycle * 0.14, -0.34);
-        bangGrp.position.set(0.32, 1.72 + Math.sin(t * 16) * 0.025, -0.34);
+        const hx = st.actorPos.hendra[0];
+        const hz = st.actorPos.hendra[2];
+        const dropCycle = ((t * 1.1) % 1.2 + 1.2) % 1.2;
+        sweatGrp.position.set(hx + 0.25, 1.56 - dropCycle * 0.14, hz + 0.14);
+        bangGrp.position.set(hx + 0.34, 1.74 + Math.sin(t * 16) * 0.025, hz + 0.12);
         bangGrp.lookAt(camPos);
       }
 
-      // 10. Actor blocking & poses per locked shot
-      const positionsByShot: Record<number, Partial<Record<DurianRole, [number, number, number]>>> = {
-        1: { hendra: [0.36, 0.08, -0.34] },
-        2: { slamet: [-0.74, 0.08, -0.45], ningsih: [0.0, 0.08, -0.42], hendra: [0.74, 0.08, -0.48] },
-        3: { ningsih: [0.0, 0.08, -0.38] },
-        4: {},
-        5: { slamet: [-0.78, 0.08, -0.45], hendra: [0.0, 0.08, -0.48], arif: [0.78, 0.08, -0.45] },
-        6: { hendra: [-1.02, 0.08, -0.52], ningsih: [-0.34, 0.08, -0.40], arif: [0.36, 0.08, -0.46], slamet: [1.02, 0.08, -0.48] },
-      };
-      const shotPos = positionsByShot[st.shotId] || {};
-
+      // 10. Dynamic Human Actors (walk-in world positions + organic blink + breathing sway!)
       (Object.keys(chars) as DurianRole[]).forEach((role) => {
         const ch = chars[role];
-        const active = st.activeActors.includes(role);
-        ch.group.visible = active;
-        if (!active) return;
-        const pos = shotPos[role];
-        if (pos) {
-          ch.group.position.set(pos[0], pos[1], pos[2]);
-        }
+        const vis = st.actorVisible[role];
+        ch.group.visible = vis;
+        if (!vis) return;
+        const p = st.actorPos[role];
+        ch.group.position.set(p[0], p[1], p[2]);
         const rawPose = st.poses[role] || { expr: 'neutral' as PlumpExpr };
-        // Gentle organic blink (~every 2.4s) unless expressing shock/laugh/nervous
         const roleSeed = role.length * 0.71;
         const blinkPhase = ((t + roleSeed) % 2.45 + 2.45) % 2.45;
-        const allowBlink = rawPose.expr === 'neutral' || rawPose.expr === 'smile' || rawPose.expr === 'smirk' || rawPose.expr === 'sly' || rawPose.expr === 'stern';
+        const allowBlink =
+          rawPose.expr === 'neutral' ||
+          rawPose.expr === 'smile' ||
+          rawPose.expr === 'smirk' ||
+          rawPose.expr === 'sly' ||
+          rawPose.expr === 'stern' ||
+          rawPose.expr === 'curious';
         const expr: PlumpExpr = allowBlink && blinkPhase > 2.33 ? 'blink' : rawPose.expr;
         ch.update(camPos, {
           ...rawPose,
           expr,
-          tilt: (rawPose.tilt ?? 0) + Math.sin(t * 1.9 + roleSeed) * 0.016,
+          tilt: (rawPose.tilt ?? 0) + Math.sin(t * 1.85 + roleSeed) * 0.018,
         });
       });
     },

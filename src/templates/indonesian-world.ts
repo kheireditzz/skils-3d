@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 
 export type LightPresetName =
+  | 'PAGI_CERAH'
+  | 'SIANG_TERIK'
   | 'DAY_CLEAR'
   | 'GOLDEN_AERIAL'
   | 'INDOOR_CANTEEN'
@@ -16,6 +18,8 @@ export interface LightPreset {
   sunElDeg: number;
   keyColor: string;
   keyIntensity: number;
+  fillColor: string;
+  fillIntensity: number;
   hemiSky: string;
   hemiGround: string;
   hemiIntensity: number;
@@ -27,14 +31,48 @@ export interface LightPreset {
 }
 
 export const LIGHT_PRESETS: Record<LightPresetName, LightPreset> = {
+  PAGI_CERAH: {
+    sunAzDeg: 38,
+    sunElDeg: 34,
+    keyColor: '#FFE8C2',
+    keyIntensity: 2.75,
+    fillColor: '#CBE0FF',
+    fillIntensity: 0.95,
+    hemiSky: '#B2D8FF',
+    hemiGround: '#9B8972',
+    hemiIntensity: 1.45,
+    skyTop: '#4A90E2',
+    skyHorizon: '#DCEBFF',
+    fogColor: '#D6E8FA',
+    fogNear: 38,
+    fogFar: 260,
+  },
+  SIANG_TERIK: {
+    sunAzDeg: 28,
+    sunElDeg: 60,
+    keyColor: '#FFF8E8',
+    keyIntensity: 3.1,
+    fillColor: '#D7E8FF',
+    fillIntensity: 1.05,
+    hemiSky: '#9FD0FF',
+    hemiGround: '#A5957E',
+    hemiIntensity: 1.55,
+    skyTop: '#2E79D9',
+    skyHorizon: '#CFE6FF',
+    fogColor: '#C5DDF5',
+    fogNear: 42,
+    fogFar: 280,
+  },
   DAY_CLEAR: {
-    sunAzDeg: 55,
+    sunAzDeg: 42,
     sunElDeg: 52,
     keyColor: '#FFF2DA',
-    keyIntensity: 2.4,
-    hemiSky: '#8CC1FF',
-    hemiGround: '#6F624D',
-    hemiIntensity: 0.95,
+    keyIntensity: 2.8,
+    fillColor: '#C8DCFF',
+    fillIntensity: 0.95,
+    hemiSky: '#9BCBFF',
+    hemiGround: '#8B7D66',
+    hemiIntensity: 1.42,
     skyTop: '#3E82D6',
     skyHorizon: '#C8E1F8',
     fogColor: '#BDD7F5',
@@ -42,27 +80,31 @@ export const LIGHT_PRESETS: Record<LightPresetName, LightPreset> = {
     fogFar: 240,
   },
   GOLDEN_AERIAL: {
-    sunAzDeg: 138,
-    sunElDeg: 28,
-    keyColor: '#FFCA88',
-    keyIntensity: 3.1,
-    hemiSky: '#8CB0E8',
-    hemiGround: '#6B5542',
-    hemiIntensity: 1.05,
-    skyTop: '#4E7AC0',
-    skyHorizon: '#F7C992',
-    fogColor: '#EBC296',
-    fogNear: 50,
-    fogFar: 240,
+    sunAzDeg: 48,
+    sunElDeg: 24,
+    keyColor: '#FFD08E',
+    keyIntensity: 3.25,
+    fillColor: '#B8CFFF',
+    fillIntensity: 1.12,
+    hemiSky: '#A8C4F2',
+    hemiGround: '#8C6E52',
+    hemiIntensity: 1.48,
+    skyTop: '#4E7EC8',
+    skyHorizon: '#FFD19A',
+    fogColor: '#F2CFA4',
+    fogNear: 46,
+    fogFar: 260,
   },
   INDOOR_CANTEEN: {
     sunAzDeg: 25,
     sunElDeg: 65,
     keyColor: '#FFF4E3',
     keyIntensity: 2.35,
+    fillColor: '#E8ECF2',
+    fillIntensity: 0.75,
     hemiSky: '#E6EAF2',
     hemiGround: '#8A6B50',
-    hemiIntensity: 1.15,
+    hemiIntensity: 1.25,
     skyTop: '#6FA9EA',
     skyHorizon: '#DCE9F8',
     fogColor: '#D6DFE8',
@@ -73,10 +115,12 @@ export const LIGHT_PRESETS: Record<LightPresetName, LightPreset> = {
     sunAzDeg: 70,
     sunElDeg: 38,
     keyColor: '#9EC1FF',
-    keyIntensity: 1.1,
+    keyIntensity: 1.2,
+    fillColor: '#486094',
+    fillIntensity: 0.45,
     hemiSky: '#2B3F6B',
     hemiGround: '#1D1C24',
-    hemiIntensity: 0.45,
+    hemiIntensity: 0.55,
     skyTop: '#0F1B33',
     skyHorizon: '#2A3F66',
     fogColor: '#1C2942',
@@ -89,7 +133,7 @@ export function applyLightingPreset(
   scene: THREE.Scene,
   presetName: LightPresetName,
   shadowExtent = 22
-): { sun: THREE.DirectionalLight; sky: THREE.Mesh } {
+): { sun: THREE.DirectionalLight; fill: THREE.DirectionalLight; sky: THREE.Mesh } {
   const p = LIGHT_PRESETS[presetName];
   scene.fog = new THREE.Fog(p.fogColor, p.fogNear, p.fogFar);
 
@@ -116,6 +160,11 @@ export function applyLightingPreset(
   sun.shadow.normalBias = 0.03;
   scene.add(sun);
 
+  // Soft front-side bounce fill light so background ruko facades stay crisp & colorful
+  const fill = new THREE.DirectionalLight(p.fillColor, p.fillIntensity);
+  fill.position.set(-18, 12, 22);
+  scene.add(fill);
+
   const skyGeo = new THREE.SphereGeometry(260, 24, 16);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -138,7 +187,7 @@ export function applyLightingPreset(
       varying vec3 vWorldPos;
       void main() {
         float h = clamp(normalize(vWorldPos).y, 0.0, 1.0);
-        vec3 col = mix(uHorizon, uTop, pow(h, 0.55));
+        vec3 col = mix(uHorizon, uTop, pow(h, 0.52));
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -146,7 +195,52 @@ export function applyLightingPreset(
   const sky = new THREE.Mesh(skyGeo, skyMat);
   scene.add(sky);
 
-  return { sun, sky };
+  return { sun, fill, sky };
+}
+
+/**
+ * Procedural PMREM environment reflection map (RTX-like sky/sun reflections on metals & glass).
+ */
+export function buildSkyEnvMap(
+  renderer: THREE.WebGLRenderer,
+  presetName: LightPresetName
+): THREE.Texture {
+  const p = LIGHT_PRESETS[presetName];
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(40, 20, 14),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: {
+        uTop: { value: new THREE.Color(p.skyTop) },
+        uHor: { value: new THREE.Color(p.skyHorizon) },
+        uSun: { value: new THREE.Color(p.keyColor) },
+      },
+      vertexShader: `
+        varying vec3 vD;
+        void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        uniform vec3 uTop, uHor, uSun;
+        varying vec3 vD;
+        void main() {
+          float h = clamp(vD.y, 0.0, 1.0);
+          vec3 col = mix(uHor, uTop, pow(h, 0.5));
+          float sunDot = max(dot(vD, normalize(vec3(0.55, 0.55, 0.62))), 0.0);
+          col += uSun * pow(sunDot, 28.0) * 1.6;
+          if (vD.y < 0.0) col = mix(uHor * 0.55, vec3(0.28, 0.25, 0.22), clamp(-vD.y * 2.5, 0.0, 1.0));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    })
+  );
+  envScene.add(dome);
+  const rt = pmrem.fromScene(envScene, 0.03);
+  dome.geometry.dispose();
+  (dome.material as THREE.Material).dispose();
+  pmrem.dispose();
+  return rt.texture;
 }
 
 /**

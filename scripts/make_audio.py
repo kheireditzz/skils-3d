@@ -1,5 +1,5 @@
-"""Mix real voiceover (voice_clean.wav) + original tension bed (-20 dB) + synced foley SFX (-12 dB).
-Timeline locked 1:1 to 21.85s (6 shots, Timbangan Durian).
+"""Mix real 2-min Google AI Studio voiceover (voice_2min.wav) + original tension bed (-20 dB)
++ synced foley SFX (-12 dB) locked 1:1 to 119.89s (12 beats, Timbangan Durian v2).
 """
 import math
 import random
@@ -9,18 +9,17 @@ import wave
 from pathlib import Path
 
 SR = 48000
-DUR = 21.85
+DUR = 119.89
 N = int(round(SR * DUR))
 
 ROOT = Path(__file__).resolve().parent.parent
-VOICE_SRC = ROOT / 'projects' / 'timbangan-durian' / 'audio' / 'voice_clean.wav'
+VOICE_SRC = ROOT / 'projects' / 'timbangan-durian' / 'audio' / 'voice_2min.wav'
 OUT_DIR = ROOT / 'out_render'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 VOICE_48K = OUT_DIR / 'voice_48k.wav'
 
 assert VOICE_SRC.exists(), f'Missing voice file: {VOICE_SRC}'
 
-# Resample voice_clean.wav (24 kHz mono) -> 48 kHz stereo PCM
 subprocess.run(
     ['ffmpeg', '-y', '-loglevel', 'error', '-i', str(VOICE_SRC),
      '-ar', str(SR), '-ac', '2', '-c:a', 'pcm_s16le', str(VOICE_48K)],
@@ -30,7 +29,6 @@ subprocess.run(
 L = [0.0] * N
 R = [0.0] * N
 
-# 1. Load real voiceover at unity gain (1.0)
 with wave.open(str(VOICE_48K), 'rb') as wf:
     raw = wf.readframes(wf.getnframes())
     samples = struct.unpack(f'<{len(raw)//2}h', raw)
@@ -79,54 +77,62 @@ def add_whoosh(t0, dur, amp, pan=0.0):
         R[i] += prev * env * rg
 
 
-# 2. Original subtle Indonesian pizzicato/tension bed (~-20 dB under voice)
-# Ducks completely quiet during Shot 3 suspense ("Bu Ningsih tenang...")
+# Original subtle pizzicato tension bed across 2 min (~-20 dB under voice)
+# Ducks softly during Beat 6-7 suspense & Beat 9 freeze!
 notes = [196.0, 233.08, 220.0, 174.61, 196.0, 261.63, 233.08, 196.0]
-t = 0.12
+t = 0.18
 step = 0
-while t < 21.4:
-    duck = 0.15 if (6.65 <= t <= 10.05) else (0.25 if (14.25 <= t <= 15.6) else 1.0)
+while t < 119.1:
+    duck = 0.16 if (55.5 <= t <= 67.0) else (0.12 if (76.8 <= t <= 81.5) else 1.0)
     f = notes[step % len(notes)]
-    add_tone(t, 0.22, f, f * 0.992, 0.048 * duck, 'tri', pan=(-0.28 if step % 2 == 0 else 0.28))
-    t += 0.46
+    add_tone(t, 0.24, f, f * 0.992, 0.044 * duck, 'tri', pan=(-0.28 if step % 2 == 0 else 0.28))
+    t += 0.50
     step += 1
 
-# 3. Synced Foley SFX (~-12 dB hits matched to exact voice syllables)
-# Shot 1: HOOK ("langsung loncat dua koma empat kilo")
-add_whoosh(0.0, 0.34, 0.19, -0.2)
-add_tone(1.96, 0.26, 220.0, 520.0, 0.14, 'tri', 0.05)  # scale needle spring boing!
-add_tone(2.22, 0.18, 520.0, 390.0, 0.11, 'sine', 0.05)
+# Synced Foley Hits across all 12 Beats (~-12 dB)
+add_whoosh(0.0, 0.72, 0.22, -0.25)                      # Beat 1 aerial dive whoosh
+add_tone(6.40, 0.28, 210.0, 520.0, 0.14, 'tri', 0.05)   # scale spring jump 2.4 KG
+add_tone(6.68, 0.18, 520.0, 390.0, 0.10, 'sine', 0.05)
 
-# Shot 2: LEAN ("Semua ketawa...")
-add_whoosh(3.56, 0.22, 0.13, 0.15)
-add_tone(4.42, 0.10, 420.0, 510.0, 0.075, 'tri', -0.22)
-add_tone(4.55, 0.10, 450.0, 540.0, 0.075, 'tri', 0.22)
+add_whoosh(9.80, 0.28, 0.13, -0.1)                      # Beat 2 walk-in transition
+for ft in [10.4, 11.2, 12.0, 12.8, 13.6, 14.4]:         # soft human footsteps
+    add_tone(ft, 0.06, 115, 65, 0.065, 'sine', -0.2)
 
-# Shot 3: SNAPBACK ("...satu kunci besi")
-add_tone(9.12, 0.28, 1680.0, 1640.0, 0.14, 'metal', 0.18)  # crisp iron key cling
-add_tone(9.26, 0.22, 2240.0, 2190.0, 0.09, 'metal', 0.22)
+add_whoosh(19.83, 0.25, 0.12, 0.15)                     # Beat 3 orbit
+add_whoosh(28.99, 0.25, 0.13, -0.15)                    # Beat 4 Slamet laugh
+add_tone(31.2, 0.10, 420.0, 510.0, 0.075, 'tri', -0.22)
+add_tone(31.34, 0.10, 450.0, 540.0, 0.075, 'tri', 0.22)
 
-# Shot 4: PROOF MACRO ("...nempel, magnet empat ons!")
-add_whoosh(10.10, 0.22, 0.16, -0.1)
-add_tone(12.05, 0.18, 130.0, 68.0, 0.26, 'saw', 0.0)       # heavy magnetic THUD
-add_tone(12.05, 0.28, 1480.0, 1320.0, 0.16, 'metal', 0.0)  # iron-to-magnet CLANK
-add_tone(12.76, 0.42, 523.25, 523.25, 0.13, 'tri', -0.15)  # reveal chime C5
-add_tone(12.82, 0.44, 659.25, 659.25, 0.12, 'tri', 0.15)   # E5
-add_tone(12.88, 0.52, 783.99, 783.99, 0.13, 'sine', 0.0)   # G5
+add_whoosh(37.84, 0.26, 0.14, 0.2)                      # Beat 5 challenge
+add_whoosh(47.43, 0.25, 0.12, -0.1)                     # Beat 6 reach key
+add_tone(56.20, 0.28, 1680.0, 1640.0, 0.14, 'metal', 0.2)  # crisp iron key cling
+add_tone(56.34, 0.22, 2240.0, 2190.0, 0.09, 'metal', 0.24)
 
-# Shot 5: FLIP ("Lapak langsung hening... keringat dingin")
-add_whoosh(14.16, 0.24, 0.17, -0.15)
-add_tone(14.22, 0.72, 116.5, 55.0, 0.22, 'saw', 0.0)       # low dramatic sting
-add_tone(16.20, 0.18, 920.0, 1520.0, 0.11, 'sine', 0.26)   # glassy sweatdrop plink
+add_whoosh(63.80, 0.36, 0.14, 0.1)                      # Beat 7 cloth peel away
+add_whoosh(67.11, 0.24, 0.16, -0.1)                     # Beat 8 macro dive
+add_tone(71.55, 0.20, 130.0, 62.0, 0.26, 'saw', 0.0)    # heavy magnet THUD
+add_tone(71.55, 0.30, 1480.0, 1310.0, 0.17, 'metal', 0.0)  # iron-to-magnet CLANK
+add_tone(74.20, 0.42, 523.25, 523.25, 0.12, 'tri', -0.15)  # reveal chord
+add_tone(74.26, 0.44, 659.25, 659.25, 0.11, 'tri', 0.15)
+add_tone(74.32, 0.52, 783.99, 783.99, 0.12, 'sine', 0.0)
 
-# Shot 6: CLOSING ("Timbangan Jujur Sejak 1998")
-add_whoosh(17.32, 0.26, 0.14, 0.1)
-add_tone(19.12, 0.58, 392.0, 392.0, 0.11, 'tri', -0.2)     # warm ironic G4-B4-D5 chord
-add_tone(19.18, 0.58, 493.88, 493.88, 0.10, 'tri', 0.0)
-add_tone(19.24, 0.64, 587.33, 587.33, 0.11, 'sine', 0.2)
+add_whoosh(76.81, 0.26, 0.17, -0.15)                    # Beat 9 freeze sting
+add_tone(76.96, 0.85, 116.5, 52.0, 0.22, 'saw', 0.0)
+add_tone(83.20, 0.18, 920.0, 1520.0, 0.11, 'sine', 0.26)  # sweatdrop plink
 
-# Clean tail fade (21.55 -> 21.85s)
-fade_n = int(0.30 * SR)
+add_whoosh(89.18, 0.28, 0.15, 0.2)                      # Beat 10 Mas Arif brisk walk
+for ft in [89.6, 90.2, 90.8, 91.4, 92.0, 92.6, 93.2]:
+    add_tone(ft, 0.055, 125, 68, 0.072, 'sine', 0.22)
+
+add_tone(101.60, 0.32, 420.0, 180.0, 0.12, 'tri', 0.0)  # Beat 11 needle drop 2.0 KG
+add_tone(106.00, 0.14, 190.0, 95.0, 0.18, 'saw', 0.08)  # seal sticker slap
+
+add_whoosh(110.56, 0.32, 0.15, 0.0)                     # Beat 12 warm golden pull-back
+add_tone(116.80, 0.72, 392.0, 392.0, 0.11, 'tri', -0.2)
+add_tone(116.86, 0.72, 493.88, 493.88, 0.10, 'tri', 0.0)
+add_tone(116.92, 0.78, 587.33, 587.33, 0.11, 'sine', 0.2)
+
+fade_n = int(0.35 * SR)
 for k in range(fade_n):
     g = k / fade_n
     L[N - 1 - k] *= g
@@ -144,4 +150,4 @@ with wave.open(str(wav_path), 'wb') as wf:
         frames.extend(struct.pack('<hh', int(lv * 32767), int(rv * 32767)))
     wf.writeframes(frames)
 
-print(f'Wrote {wav_path} ({DUR}s, {SR}Hz stereo, voice + tension bed + synced foley)')
+print(f'Wrote {wav_path} ({DUR}s, {SR}Hz stereo, 2-min Master Storyteller + foley)')

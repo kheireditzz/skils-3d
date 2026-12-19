@@ -1,9 +1,8 @@
 /**
- * Plump / Rounded 2D Character Rig (Standar KARAKTER_2D_BERISI_DAN_DUNIA_REALISTIS.md)
- * - Chubby rounded face, visible brows ALWAYS, soft cheek warmth, hair crown highlight
- * - Pear-belly torso with 3D radial volume shading
- * - Plump tapered arms with rounded thumb-mitten hands (ZERO skinny wire sticks!)
- * - Sturdy legs + chunky shoes/boots with thick soles & specular toe highlight
+ * Plump / Rounded 2D Character Rig v2 (Zero-Robot Human Acting Edition)
+ * - Alternating human walk stride (legs + opposing arms + hip bob + lean!)
+ * - Active prop holding: key, durian, clipboard, shopping bag, official seal sticker
+ * - Squash-stretch recoil/hop, pale-panic ('pucat'), shock, smirk, laugh, talk lip-sync
  * - Thick espresso outline #261B17 + crisp contact AO shadow blob
  */
 import * as THREE from 'three';
@@ -20,6 +19,8 @@ export type PlumpExpr =
   | 'angry'
   | 'shock'
   | 'nervous'
+  | 'pucat'
+  | 'curious'
   | 'blink';
 
 export type DurianRole = 'hendra' | 'ningsih' | 'slamet' | 'arif';
@@ -63,7 +64,6 @@ const ROLES: Record<DurianRole, RoleStyle> = {
     hat: 'cap_brown',
     mustache: true,
     pattern(g) {
-      // Denim apron over olive shirt
       g.fillStyle = '#244E82';
       g.fillRect(-68, -240, 136, 145);
       g.fillRect(-48, -290, 14, 56);
@@ -201,18 +201,20 @@ function drawPlumpLeg(
   g: CanvasRenderingContext2D,
   lx: number,
   hipY: number,
-  footY: number,
+  footXOff: number,
+  footLift: number,
   pants: string,
   shoe: string,
   sole: string,
   side: number
 ) {
-  const dx = side * 3;
+  const footY = -footLift;
+  const fx = lx + footXOff;
   g.beginPath();
   g.moveTo(lx - 18, hipY);
-  g.quadraticCurveTo(lx - 21, (hipY + footY) / 2, lx - 13 + dx, footY - 11);
-  g.lineTo(lx + 13 + dx, footY - 11);
-  g.quadraticCurveTo(lx + 21, (hipY + footY) / 2, lx + 18, hipY);
+  g.quadraticCurveTo((lx + fx) / 2 - 20, (hipY + footY) / 2, fx - 13, footY - 11);
+  g.lineTo(fx + 13, footY - 11);
+  g.quadraticCurveTo((lx + fx) / 2 + 20, (hipY + footY) / 2, lx + 18, hipY);
   g.closePath();
   const lg = g.createLinearGradient(lx - 18, 0, lx + 18, 0);
   lg.addColorStop(0, mix(pants, '#FFFFFF', 0.14));
@@ -224,7 +226,7 @@ function drawPlumpLeg(
   g.lineWidth = 6;
   g.stroke();
 
-  const sx = lx + dx + side * 5;
+  const sx = fx + side * 5;
   g.beginPath();
   g.moveTo(sx - 19, footY - 4);
   g.quadraticCurveTo(sx - 17, footY - 21, sx + 2, footY - 19);
@@ -254,8 +256,15 @@ export interface PlumpPoseOpts {
   propKey?: boolean;
   propDurian?: boolean;
   propClipboard?: boolean;
+  propBag?: boolean;
+  propSeal?: boolean;
   talk?: number;
   tilt?: number;
+  walkPhase?: number; // when defined (>0 active), animates full alternating stride + arm swing + bob!
+  walkAmp?: number;   // 0..1 intensity
+  jumpY?: number;     // vertical hop offset (px inside rig)
+  scaleY?: number;    // squash-and-stretch factor
+  headTurn?: number;  // -1..+1 horizontal gaze shift
 }
 
 export function paintPlumpRole(
@@ -268,18 +277,55 @@ export function paintPlumpRole(
   const cfg = ROLES[role];
   const expr = opts.expr;
 
+  const wAmp = opts.walkAmp ?? 0;
+  const wPh = opts.walkPhase ?? 0;
+  const stride = Math.sin(wPh) * 26 * wAmp;
+  const liftL = Math.max(0, Math.sin(wPh)) * 18 * wAmp;
+  const liftR = Math.max(0, -Math.sin(wPh)) * 18 * wAmp;
+  const bob = Math.abs(Math.sin(wPh)) * 11 * wAmp;
+  const armSwing = Math.sin(wPh) * 24 * wAmp;
+  const skinColor = expr === 'pucat' ? '#DFE8E2' : cfg.skin;
+
   g.save();
-  g.translate(CW / 2, CH - 36);
-  g.scale(1.42, 1.42);
+  g.translate(CW / 2, CH - 36 - (opts.jumpY ?? 0));
+  const sy = opts.scaleY ?? 1.0;
+  const sx = 1 / Math.sqrt(Math.max(0.75, sy));
+  g.scale(1.42 * sx, 1.42 * sy);
   if (opts.tilt) g.rotate(opts.tilt);
 
-  const headY = -354;
-  drawPlumpLeg(g, -33, -132, 0, cfg.pants, cfg.shoe, cfg.sole, -1);
-  drawPlumpLeg(g, 33, -132, 0, cfg.pants, cfg.shoe, cfg.sole, 1);
+  // Legs (animated alternating walk stride!)
+  drawPlumpLeg(g, -33, -132 - bob * 0.4, stride, liftL, cfg.pants, cfg.shoe, cfg.sole, -1);
+  drawPlumpLeg(g, 33, -132 - bob * 0.4, -stride, liftR, cfg.pants, cfg.shoe, cfg.sole, 1);
 
-  const lh = opts.lh ?? [-104, -172];
-  const rh = opts.rh ?? [104, -182];
-  drawPlumpArm(g, -74, -258, lh[0], lh[1], cfg.top, cfg.skin, -1);
+  // Torso bob group
+  g.save();
+  g.translate(0, -bob);
+
+  const headY = -354;
+  const lh: [number, number] = opts.lh ?? [-104, -172 - armSwing];
+  const rh: [number, number] = opts.rh ?? [104, -182 + armSwing];
+
+  drawPlumpArm(g, -74, -258, lh[0], lh[1], cfg.top, skinColor, -1);
+
+  // Shopping tote bag on left hand
+  if (opts.propBag) {
+    g.save();
+    g.translate(lh[0] - 4, lh[1] + 22);
+    g.rotate(Math.sin(wPh) * 0.09 * wAmp);
+    g.strokeStyle = INK;
+    g.lineWidth = 4.5;
+    g.beginPath();
+    g.arc(0, -18, 15, Math.PI, 0);
+    g.stroke();
+    g.fillStyle = '#C99652';
+    g.beginPath();
+    g.roundRect(-24, -16, 48, 52, 8);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#9C6B32';
+    g.fillRect(-20, 4, 40, 8);
+    g.restore();
+  }
 
   // Pear-belly torso w/ 3D shading
   const bp = () => {
@@ -332,7 +378,7 @@ export function paintPlumpRole(
     g.fillText(cfg.idLabel, 0, -190);
   }
 
-  drawPlumpArm(g, 74, -258, rh[0], rh[1], cfg.top, cfg.skin, 1);
+  drawPlumpArm(g, 74, -258, rh[0], rh[1], cfg.top, skinColor, 1);
 
   // Hand-held crisp props
   if (opts.propKey) {
@@ -346,7 +392,7 @@ export function paintPlumpRole(
     g.arc(0, -18, 16, 0, Math.PI * 2);
     g.fill();
     g.stroke();
-    g.fillStyle = '#6FA8E2';
+    g.fillStyle = '#73B1EE';
     g.beginPath();
     g.arc(0, -18, 6.5, 0, Math.PI * 2);
     g.fill();
@@ -390,8 +436,22 @@ export function paintPlumpRole(
     g.fillRect(-8, -14, 16, 4);
     g.restore();
   }
+  if (opts.propSeal) {
+    g.save();
+    g.translate(rh[0] + 8, rh[1] - 14);
+    g.rotate(0.14);
+    g.fillStyle = '#FFFDF7';
+    g.strokeStyle = '#C92A2A';
+    g.lineWidth = 4;
+    g.fillRect(-20, -14, 40, 26);
+    g.strokeRect(-20, -14, 40, 26);
+    g.fillStyle = '#C92A2A';
+    g.fillRect(-16, -9, 32, 6);
+    g.restore();
+  }
 
   // Head + Hijab / Hair
+  const gazeX = (opts.headTurn ?? 0) * 10;
   if (cfg.hijab) {
     g.fillStyle = cfg.hijab;
     g.strokeStyle = INK;
@@ -409,18 +469,30 @@ export function paintPlumpRole(
   hp();
   g.clip();
   const hg = g.createRadialGradient(-26, headY - 24, 12, 0, headY + 8, 114);
-  hg.addColorStop(0, mix(cfg.skin, '#FFFFFF', 0.25));
-  hg.addColorStop(0.66, cfg.skin);
-  hg.addColorStop(1, mix(cfg.skin, '#8A5E42', 0.22));
+  hg.addColorStop(0, mix(skinColor, '#FFFFFF', 0.28));
+  hg.addColorStop(0.66, skinColor);
+  hg.addColorStop(1, mix(skinColor, '#8A5E42', 0.20));
   g.fillStyle = hg;
   g.fillRect(-114, headY - 102, 228, 204);
-  g.fillStyle = 'rgba(232,120,102,0.16)';
-  g.beginPath();
-  g.ellipse(-54, headY + 17, 17, 10, 0, 0, Math.PI * 2);
-  g.fill();
-  g.beginPath();
-  g.ellipse(54, headY + 17, 17, 10, 0, 0, Math.PI * 2);
-  g.fill();
+  if (expr !== 'pucat') {
+    g.fillStyle = 'rgba(232,120,102,0.18)';
+    g.beginPath();
+    g.ellipse(-54 + gazeX * 0.4, headY + 17, 17, 10, 0, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(54 + gazeX * 0.4, headY + 17, 17, 10, 0, 0, Math.PI * 2);
+    g.fill();
+  } else {
+    // Pale stress lines on forehead!
+    g.strokeStyle = '#6D8596';
+    g.lineWidth = 3;
+    for (let sxL = -30; sxL <= 30; sxL += 15) {
+      g.beginPath();
+      g.moveTo(sxL, headY - 58);
+      g.lineTo(sxL, headY - 38);
+      g.stroke();
+    }
+  }
   if (!cfg.hijab) {
     g.fillStyle = cfg.hair;
     g.beginPath();
@@ -476,45 +548,46 @@ export function paintPlumpRole(
   g.strokeStyle = INK;
   g.lineCap = 'round';
   for (const s of [-1, 1]) {
+    const ex = s * 32 + gazeX;
     if (expr === 'blink') {
       g.lineWidth = 6.5;
       g.beginPath();
-      g.arc(s * 32, ey + 4, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+      g.arc(ex, ey + 4, 11, 0.15 * Math.PI, 0.85 * Math.PI);
       g.stroke();
-    } else if (expr === 'shock' || expr === 'nervous') {
+    } else if (expr === 'shock' || expr === 'nervous' || expr === 'pucat') {
       g.fillStyle = '#FFFFFF';
       g.lineWidth = 5;
       g.beginPath();
-      g.arc(s * 32, ey, 20, 0, Math.PI * 2);
+      g.arc(ex, ey, 20, 0, Math.PI * 2);
       g.fill();
       g.stroke();
       g.fillStyle = INK;
       g.beginPath();
-      g.arc(s * 32, ey, 4.8, 0, Math.PI * 2);
+      g.arc(ex + gazeX * 0.25, ey, expr === 'pucat' ? 4.0 : 5.2, 0, Math.PI * 2);
       g.fill();
     } else if (expr === 'laugh') {
       g.lineWidth = 6.5;
       g.beginPath();
-      g.moveTo(s * 20, ey - 7);
-      g.lineTo(s * 44, ey);
-      g.lineTo(s * 20, ey + 7);
+      g.moveTo(ex - s * 12, ey - 7);
+      g.lineTo(ex + s * 12, ey);
+      g.lineTo(ex - s * 12, ey + 7);
       g.stroke();
     } else if (expr === 'smirk' || expr === 'sly' || expr === 'stern') {
       g.beginPath();
-      g.ellipse(s * 32, ey + 2, 8.8, 7.2, 0, 0, Math.PI);
+      g.ellipse(ex, ey + 2, 8.8, 7.2, 0, 0, Math.PI);
       g.fill();
       g.lineWidth = 6;
       g.beginPath();
-      g.moveTo(s * 32 - 14, ey - 1);
-      g.lineTo(s * 32 + 14, ey - 1);
+      g.moveTo(ex - 14, ey - 1);
+      g.lineTo(ex + 14, ey - 1);
       g.stroke();
     } else {
       g.beginPath();
-      g.ellipse(s * 32, ey, 8.8, 12, 0, 0, Math.PI * 2);
+      g.ellipse(ex, ey, 8.8, 12, 0, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = '#FFFFFF';
       g.beginPath();
-      g.arc(s * 32 - 2.2, ey - 3.5, 2.7, 0, Math.PI * 2);
+      g.arc(ex - 2.2, ey - 3.5, 2.8, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = INK;
     }
@@ -522,14 +595,18 @@ export function paintPlumpRole(
     g.lineWidth = 6.2;
     g.beginPath();
     if (expr === 'angry') {
-      g.moveTo(s * 16, ey - 19);
-      g.lineTo(s * 48, ey - 33);
-    } else if (expr === 'nervous') {
-      g.moveTo(s * 16, ey - 32);
-      g.lineTo(s * 48, ey - 22);
+      g.moveTo(ex - s * 16, ey - 19);
+      g.lineTo(ex + s * 16, ey - 33);
+    } else if (expr === 'nervous' || expr === 'pucat') {
+      g.moveTo(ex - s * 16, ey - 33);
+      g.lineTo(ex + s * 16, ey - 21);
+    } else if (expr === 'curious') {
+      const lift = s === 1 ? -7 : 0;
+      g.moveTo(ex - 14, ey - 26 + lift);
+      g.quadraticCurveTo(ex, ey - 37 + lift, ex + 14, ey - 26 + lift);
     } else {
-      g.moveTo(s * 32 - 14, ey - 26);
-      g.quadraticCurveTo(s * 32, ey - 35, s * 32 + 14, ey - 26);
+      g.moveTo(ex - 14, ey - 26);
+      g.quadraticCurveTo(ex, ey - 35, ex + 14, ey - 26);
     }
     g.stroke();
   }
@@ -537,49 +614,60 @@ export function paintPlumpRole(
   if (cfg.mustache) {
     g.fillStyle = '#251B16';
     g.beginPath();
-    g.moveTo(0, my - 16);
-    g.quadraticCurveTo(-20, my - 25, -33, my - 7);
-    g.quadraticCurveTo(-16, my - 9, 0, my - 12);
-    g.quadraticCurveTo(16, my - 9, 33, my - 7);
-    g.quadraticCurveTo(20, my - 25, 0, my - 16);
+    g.moveTo(gazeX * 0.6, my - 16);
+    g.quadraticCurveTo(gazeX * 0.6 - 20, my - 25, gazeX * 0.6 - 33, my - 7);
+    g.quadraticCurveTo(gazeX * 0.6 - 16, my - 9, gazeX * 0.6, my - 12);
+    g.quadraticCurveTo(gazeX * 0.6 + 16, my - 9, gazeX * 0.6 + 33, my - 7);
+    g.quadraticCurveTo(gazeX * 0.6 + 20, my - 25, gazeX * 0.6, my - 16);
     g.fill();
   }
 
-  if (opts.talk && opts.talk > 0.35) {
+  const mx = gazeX * 0.6;
+  if (opts.talk && opts.talk > 0.32) {
     g.fillStyle = '#3B1B1B';
     g.beginPath();
-    g.ellipse(0, my + 2, 18, 11 + opts.talk * 5, 0, 0, Math.PI * 2);
+    g.ellipse(mx, my + 2, 17, 9 + opts.talk * 7, 0, 0, Math.PI * 2);
     g.fill();
     g.lineWidth = 4.5;
     g.stroke();
   } else if (expr === 'grin' || expr === 'laugh' || expr === 'beam' || expr === 'sly') {
     g.fillStyle = INK;
     g.beginPath();
-    g.moveTo(-32, my - 5);
-    g.lineTo(32, my - 5);
-    g.quadraticCurveTo(28, my + 22, 0, my + 22);
-    g.quadraticCurveTo(-28, my + 22, -32, my - 5);
+    g.moveTo(mx - 32, my - 5);
+    g.lineTo(mx + 32, my - 5);
+    g.quadraticCurveTo(mx + 28, my + 22, mx, my + 22);
+    g.quadraticCurveTo(mx - 28, my + 22, mx - 32, my - 5);
     g.fill();
     g.fillStyle = '#FFFFFF';
-    g.fillRect(-25, my - 2, 50, 10);
-  } else if (expr === 'nervous' || expr === 'shock') {
+    g.fillRect(mx - 25, my - 2, 50, 10);
+  } else if (expr === 'nervous' || expr === 'pucat') {
     g.lineWidth = 5;
     g.beginPath();
-    g.moveTo(-20, my + 6);
-    g.lineTo(20, my + 6);
+    g.moveTo(mx - 20, my + 7);
+    g.quadraticCurveTo(mx - 10, my + 1, mx, my + 7);
+    g.quadraticCurveTo(mx + 10, my + 13, mx + 20, my + 7);
+    g.stroke();
+  } else if (expr === 'shock') {
+    g.fillStyle = '#3B1B1B';
+    g.beginPath();
+    g.ellipse(mx, my + 6, 13, 16, 0, 0, Math.PI * 2);
+    g.fill();
+    g.lineWidth = 4.5;
     g.stroke();
   } else if (expr === 'angry' || expr === 'stern') {
     g.lineWidth = 5.5;
     g.beginPath();
-    g.arc(0, my + 18, 20, 1.2 * Math.PI, 1.8 * Math.PI);
+    g.arc(mx, my + 18, 20, 1.2 * Math.PI, 1.8 * Math.PI);
     g.stroke();
   } else {
     g.lineWidth = 5.5;
     g.beginPath();
-    g.moveTo(-14, my + 2);
-    g.quadraticCurveTo(6, my + 8, 20, my - 4);
+    g.moveTo(mx - 14, my + 2);
+    g.quadraticCurveTo(mx + 6, my + 8, mx + 20, my - 4);
     g.stroke();
   }
+
+  g.restore(); // torso bob
   g.restore();
 }
 
@@ -608,7 +696,6 @@ export function createPlumpCharacter(
   const geo = new THREE.PlaneGeometry(widthMeters, heightMeters);
   geo.translate(0, heightMeters / 2, 0);
 
-  // Clean unlit-balanced material keeps chubby faces bright & crisp (RULEBOOK #20!)
   const mat = new THREE.MeshBasicMaterial({
     map: tex,
     alphaTest: 0.42,
@@ -623,7 +710,6 @@ export function createPlumpCharacter(
     alphaTest: 0.42,
   });
 
-  // Contact AO shadow oval
   const bc = document.createElement('canvas');
   bc.width = 128;
   bc.height = 128;
@@ -636,7 +722,10 @@ export function createPlumpCharacter(
   const btex = new THREE.CanvasTexture(bc);
   const bgeo = new THREE.PlaneGeometry(widthMeters * 0.72, widthMeters * 0.36);
   bgeo.rotateX(-Math.PI / 2);
-  const blob = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ map: btex, transparent: true, depthWrite: false }));
+  const blob = new THREE.Mesh(
+    bgeo,
+    new THREE.MeshBasicMaterial({ map: btex, transparent: true, depthWrite: false })
+  );
   blob.position.y = 0.015;
 
   const group = new THREE.Group();
@@ -650,10 +739,21 @@ export function createPlumpCharacter(
     billboard,
     update(camPos, opts) {
       billboard.rotation.y = Math.atan2(camPos.x - group.position.x, camPos.z - group.position.z);
-      const key = JSON.stringify(opts);
+      // Quantize dynamic floats to 0.05 to keep Canvas2D crisp & fast while staying buttery smooth!
+      const qOpts: PlumpPoseOpts = {
+        ...opts,
+        talk: opts.talk ? Math.round(opts.talk * 20) / 20 : 0,
+        tilt: opts.tilt ? Math.round(opts.tilt * 200) / 200 : 0,
+        walkPhase: opts.walkPhase !== undefined ? Math.round(opts.walkPhase * 15) / 15 : 0,
+        walkAmp: opts.walkAmp !== undefined ? Math.round(opts.walkAmp * 20) / 20 : 0,
+        jumpY: opts.jumpY ? Math.round(opts.jumpY * 2) / 2 : 0,
+        scaleY: opts.scaleY ? Math.round(opts.scaleY * 50) / 50 : 1,
+        headTurn: opts.headTurn ? Math.round(opts.headTurn * 20) / 20 : 0,
+      };
+      const key = JSON.stringify(qOpts);
       if (key !== lastKey) {
         lastKey = key;
-        paintPlumpRole(cv, role, opts);
+        paintPlumpRole(cv, role, qOpts);
         tex.needsUpdate = true;
       }
     },

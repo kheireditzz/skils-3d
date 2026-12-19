@@ -416,6 +416,11 @@ body.render-mode #subtitle-text {
   transition: none !important;
 }
 
+/* Keep macro dial needle completely unobstructed during Shot 8 macro reveal */
+body.sub-low #subtitle-layer {
+  bottom: 7%;
+}
+
 /* Compact Diegetic Evidence Pill (Shot 4 Proof — clean above macro magnet view) */
 #evidence-pill {
   position: absolute;

@@ -1,4 +1,4 @@
-name: Render Timbangan Durian 3D
+name: Render Timbangan Durian 2-Min (4x Matrix)
 
 on:
   workflow_dispatch:
@@ -6,9 +6,13 @@ on:
     branches: [main]
 
 jobs:
-  render:
+  render-chunk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
 
@@ -30,34 +34,63 @@ jobs:
       - name: Typecheck & Vite Build
         run: npm run build
 
-      - name: Render Frames & 6 QA Stills
+      - name: Render Chunk ${{ matrix.chunk }} / 4
         env:
           RENDER_FPS: "24"
           RENDER_W: "720"
           RENDER_H: "1280"
+          CHUNK_IDX: "${{ matrix.chunk }}"
+          CHUNK_TOTAL: "4"
         run: node scripts/render_video.mjs
 
-      - name: Mix Voiceover + Tension Bed + Foley (-14 LUFS)
+      - name: Upload Chunk MP4 (+ QA Stills from Chunk 0)
+        uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: |
+            out_render/chunk_${{ matrix.chunk }}.mp4
+            out_render/stills/*.png
+          retention-days: 7
+
+  merge-final:
+    needs: render-chunk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+
+      - name: Download All 4 Chunks
+        uses: actions/download-artifact@v4
+        with:
+          path: chunks_in
+
+      - name: Mix 2-Min Voiceover + Tension Bed + Synced Foley (-14 LUFS)
         run: |
           python3 scripts/make_audio.py
           ffmpeg -y -i out_render/audio_raw.wav -af "loudnorm=I=-14:TP=-2.0:LRA=7" -ar 48000 -ac 2 out_render/audio_master.wav
 
-      - name: Encode Final 1080x1920 H.264 MP4 w/ Face Glow
+      - name: Concat 4 Chunks + Face Glow + Audio Master
         run: |
-          ffmpeg -y -framerate 24 -i out_render/frames/frame_%05d.jpg -i out_render/audio_master.wav \
-            -filter_complex "[0:v]scale=1080:1920:flags=lanczos,format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.4,format=yuv420p[v]" \
+          mkdir -p out_render/stills
+          printf "file '%s/chunks_in/chunk-0/chunk_0.mp4'\nfile '%s/chunks_in/chunk-1/chunk_1.mp4'\nfile '%s/chunks_in/chunk-2/chunk_2.mp4'\nfile '%s/chunks_in/chunk-3/chunk_3.mp4'\n" "$PWD" "$PWD" "$PWD" "$PWD" > out_render/concat.txt
+          cp -f chunks_in/chunk-0/stills/*.png out_render/stills/ || true
+          ffmpeg -y -f concat -safe 0 -i out_render/concat.txt -i out_render/audio_master.wav \
+            -filter_complex "[0:v]format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=18[g];[a][g]blend=all_mode=screen:all_opacity=0.35,format=yuv420p[v]" \
             -map "[v]" -map 1:a:0 \
-            -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p \
+            -c:v libx264 -crf 17 -preset medium -pix_fmt yuv420p \
             -c:a aac -b:a 192k -ar 48000 \
             -movflags +faststart -shortest \
-            out_render/timbangan_durian_1080x1920.mp4
-          ls -lh out_render/timbangan_durian_1080x1920.mp4 out_render/stills/
+            out_render/timbangan_durian_2min_1080x1920.mp4
+          ls -lh out_render/timbangan_durian_2min_1080x1920.mp4 out_render/stills/
 
-      - name: Upload Video & Stills
+      - name: Upload Final 2-Min Video & 12 QA Stills
         uses: actions/upload-artifact@v4
         with:
-          name: timbangan-durian-render
+          name: timbangan-durian-2min-render
           path: |
-            out_render/timbangan_durian_1080x1920.mp4
+            out_render/timbangan_durian_2min_1080x1920.mp4
             out_render/stills/*.png
           retention-days: 14
