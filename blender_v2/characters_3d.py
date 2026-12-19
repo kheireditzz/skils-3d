@@ -180,6 +180,12 @@ class Char3DRig:
                                    roughness=0.26, coat=0.65, coat_rough=0.14)
         fallback = (0.09, 0.17, 0.34, 1.0) if is_raka else ((0.88, 0.48, 0.42, 1.0) if is_dina else (0.85, 0.62, 0.16, 1.0))
         self.mat_shirt = _make_shirt_mat(f"Mat_{role}_Shirt", tex_paths.get(f"shirt_{role}"), fallback)
+        # Mandatory full-length 3D pants + crisp sneaker materials (ZERO bare black stick legs!)
+        pants_rgb = (0.66, 0.56, 0.42, 1.0) if is_raka else ((0.18, 0.32, 0.52, 1.0) if is_dina else (0.24, 0.27, 0.32, 1.0))
+        shoe_rgb = (0.94, 0.94, 0.93, 1.0) if not (role == 'bimo') else (0.14, 0.16, 0.20, 1.0)
+        self.mat_pants = new_pbr_mat(f"Mat_{role}_Pants3D", color=pants_rgb, roughness=0.72, sheen=0.38)
+        self.mat_shoe = new_pbr_mat(f"Mat_{role}_Sneaker", color=shoe_rgb, roughness=0.30, coat=0.40)
+        self.mat_sole = new_pbr_mat(f"Mat_{role}_Sole", color=(0.92, 0.90, 0.85, 1.0), roughness=0.48)
 
         # Build clean hierarchical joint tree! (Default facing -Y toward camera!)
         self.root = _empty(f"Char_{role}", (0, 0, 0), col=col)
@@ -257,12 +263,15 @@ class Char3DRig:
     def _build_leg(self, hip, side, hip_h):
         thigh_l = hip_h * 0.50
         shin_l = hip_h * 0.48
-        _sphere(f"{self.role}_HipJ_{side}", (0.036, 0.036, 0.036), mat=self.mat_limb, parent=hip, col=self.col, ink=0.0)
-        _capsule(f"{self.role}_Thigh_{side}", 0.032, 0.035, thigh_l, (0, 0, -thigh_l * 0.5), mat=self.mat_limb, parent=hip, col=self.col, ink=0.003)
+        # Full-length 3D trousers/pants covering thigh & shin cleanly down to ankle sneakers!
+        _sphere(f"{self.role}_HipJ_{side}", (0.064, 0.064, 0.064), mat=self.mat_pants, parent=hip, col=self.col, ink=0.005)
+        _capsule(f"{self.role}_Thigh_{side}", 0.052, 0.064, thigh_l, (0, 0, -thigh_l * 0.5), mat=self.mat_pants, parent=hip, col=self.col, ink=0.006)
         kn = _empty(f"{self.role}_Knee_{side}", (0, 0, -thigh_l), hip, self.col)
-        _sphere(f"{self.role}_KnJ_{side}", (0.033, 0.033, 0.033), mat=self.mat_limb, parent=kn, col=self.col, ink=0.0)
-        _capsule(f"{self.role}_Shin_{side}", 0.029, 0.032, shin_l, (0, 0, -shin_l * 0.5), mat=self.mat_limb, parent=kn, col=self.col, ink=0.003)
-        _sphere(f"{self.role}_Shoe_{side}", (0.056, 0.095, 0.038), (0, -0.045, -shin_l - 0.01), mat=self.mat_limb, parent=kn, col=self.col, ink=0.004)
+        _sphere(f"{self.role}_KnJ_{side}", (0.052, 0.052, 0.052), mat=self.mat_pants, parent=kn, col=self.col, ink=0.005)
+        _capsule(f"{self.role}_Shin_{side}", 0.044, 0.052, shin_l, (0, 0, -shin_l * 0.5), mat=self.mat_pants, parent=kn, col=self.col, ink=0.006)
+        # Sculpted sneakers + white rubber sole!
+        _sphere(f"{self.role}_Shoe_{side}", (0.064, 0.105, 0.044), (0, -0.048, -shin_l - 0.012), mat=self.mat_shoe, parent=kn, col=self.col, ink=0.006)
+        _sphere(f"{self.role}_Sole_{side}", (0.066, 0.108, 0.018), (0, -0.048, -shin_l - 0.038), mat=self.mat_sole, parent=kn, col=self.col, ink=0.004)
         return kn
 
     def reset_rot(self):
