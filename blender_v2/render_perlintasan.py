@@ -414,14 +414,14 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
             dina.set_panic_wave(t * 0.6); d_expr = 'cry'
         elif t < 36.35:
             # HERO ACTION: REAL 3D CROUCH (JONGKOK) TO GRAB PHONE -> EXPLOSIVE BACKWARD LEAP (MELOMPAT)!
-            grab_p = smooth((t - 31.55) / 1.45)
+            grab_p = smooth((t - 31.45) / 0.85)
             leap_p = smooth((t - 33.45) / 1.95)
             if leap_p <= 0.001:
-                raka.root.location = (0.28, -0.35, 0.25)
+                raka.root.location = (0.28, -0.38, 0.28)
                 raka.root.rotation_euler = (0, 0, math.pi)
                 raka.set_crouch_grab(grab_p)
                 r_expr = 'serious'
-                if t >= 33.00:
+                if t >= 32.85:
                     phone_attached = raka.hand_r_anchor
             else:
                 arc = math.sin(leap_p * math.pi) * 0.85

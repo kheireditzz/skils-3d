@@ -318,19 +318,20 @@ class Char3DRig:
         self.el_r.rotation_euler = (-0.38 - max(0, s) * 0.35, 0, 0)
 
     def set_crouch_grab(self, depth=1.0):
-        """Real deep 3D crouch (JONGKOK) reaching straight down to grab glowing phone!"""
+        """Real deep 3D crouch (JONGKOK) reaching straight down to touch & snatch glowing phone!"""
         self.reset_rot()
-        self.pelvis.location.z = self.pelvis_rest_z - 0.34 * depth
-        self.torso.rotation_euler = (-0.65 * depth, 0, 0)
-        self.head.rotation_euler = (0.42 * depth, 0, 0)
-        self.hip_l.rotation_euler = (-1.18 * depth, 0, 0.16)
-        self.kn_l.rotation_euler = (1.68 * depth, 0, 0)
-        self.hip_r.rotation_euler = (-0.98 * depth, 0, -0.16)
-        self.kn_r.rotation_euler = (1.42 * depth, 0, 0)
-        self.sh_r.rotation_euler = (-0.52 * depth, 0, -0.10)
-        self.el_r.rotation_euler = (-0.25 * depth, 0, 0)
-        self.sh_l.rotation_euler = (0.45 * depth, 0, 0.28)
-        self.el_l.rotation_euler = (-0.52 * depth, 0, 0)
+        self.pelvis.location.z = self.pelvis_rest_z - 0.36 * depth
+        self.torso.rotation_euler = (-0.78 * depth, 0, 0)
+        self.head.rotation_euler = (0.58 * depth, 0, 0)
+        self.hip_l.rotation_euler = (-1.25 * depth, 0, 0.18)
+        self.kn_l.rotation_euler = (1.85 * depth, 0, 0)
+        self.hip_r.rotation_euler = (-1.05 * depth, 0, -0.18)
+        self.kn_r.rotation_euler = (1.65 * depth, 0, 0)
+        # Right arm reaches straight down & forward to physically grab HP off ballast!
+        self.sh_r.rotation_euler = (-0.88 * depth, 0, -0.06)
+        self.el_r.rotation_euler = (-0.12 * depth, 0, 0)
+        self.sh_l.rotation_euler = (0.38 * depth, 0, 0.34)
+        self.el_l.rotation_euler = (-0.58 * depth, 0, 0)
 
     def set_leap_air(self, p):
         """Dynamic athletic backward leap (MELOMPAT!) tucked knees & flying arms!"""
