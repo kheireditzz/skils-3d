@@ -536,7 +536,7 @@ def main():
         _snap("showcase_01_full_world.png", 1, (0.0, -12.8, 3.2), (0.0, 0.2, 1.65), 22, fstop=8.0)
         # 2) Full Action Hero: Raka crouch forward (+X) grabbing glowing phone on rails (clear right!),
         #    Dina & Bimo facing Raka in panic (center & left, ZERO crop!), KAI train nose + closed gate + red sirens!
-        _snap("showcase_02_all_chars_action.png", 800, (5.6, -5.8, 2.45), (-0.8, -0.5, 1.25), 19, fstop=7.1)
+        _snap("showcase_02_all_chars_action.png", 800, (5.4, -7.2, 2.55), (-0.4, -0.5, 1.25), 18, fstop=7.1)
     elif MODE == 'STILLS':
         stills_dir = OUT_DIR / "stills"
         stills_dir.mkdir(parents=True, exist_ok=True)

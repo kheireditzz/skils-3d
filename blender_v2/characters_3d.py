@@ -94,25 +94,57 @@ def _build_curved_face_patch(name, rx, ry, rz, mat, parent, col):
         pass
     return obj
 
-def _build_uv_pill_torso(name, r_w, r_d, height, mat, parent, col):
-    """Chunky rounded pill/capsule torso cleanly UV-wrapped so shirt graphics face -Y!"""
+def _srgb_lin(r, g, b):
+    def _c(x):
+        c = x / 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return (_c(r), _c(g), _c(b), 1.0)
+
+def _build_uv_pill_torso(name, r_w, r_d, height, mat, parent, col, style='boy_overshirt'):
+    """Gender-tailored rounded 3D torso UV-wrapped so shirt graphics face -Y cleanly!"""
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.verify()
-    segs, rings = 28, 16
+    segs, rings = 28, 20
     rows = []
     for ir in range(rings + 1):
         v = ir / rings
-        # Rounded capsule silhouette along Z [0..height]
+        # Base rounded capsule along Z [0..height]
         theta = (v - 0.5) * math.pi
-        rad_mul = max(0.08, math.cos(theta) ** 0.45)
+        rad_mul = max(0.10, math.cos(theta) ** 0.42)
         z = height * 0.5 + math.sin(theta) * (height * 0.5)
+        # Gender & garment shoulder/waist shaping
+        w_shape = 1.0
+        d_shape = 1.0
+        if style == 'girl_hoodie':
+            # Soft sloped feminine shoulders + gentle waist/hip A-line curve
+            if v > 0.58:
+                t = (v - 0.58) / 0.42
+                w_shape = 1.0 - 0.28 * (t ** 1.45)
+                d_shape = 1.0 - 0.14 * (t ** 1.3)
+            else:
+                t = (0.58 - v) / 0.58
+                w_shape = 0.96 + 0.14 * math.sin(t * math.pi * 0.85)
+        elif style == 'boy_overshirt':
+            # Structured broader shoulders tapering gently to waist
+            if v > 0.62:
+                t = (v - 0.62) / 0.38
+                w_shape = 1.06 - 0.10 * (t ** 2.0)
+            else:
+                w_shape = 0.93 + 0.13 * (v / 0.62)
+        else:  # 'boy_oblong'
+            # Relaxed boxy casual t-shirt/jacket silhouette
+            if v > 0.66:
+                t = (v - 0.66) / 0.34
+                w_shape = 1.05 - 0.12 * (t ** 2.0)
+            else:
+                w_shape = 0.98 + 0.07 * (v / 0.66)
         row = []
         for isg in range(segs + 1):
             u = isg / segs
             # Angle 0 faces -Y (front camera!), sweeps full 360°
             ang = (u - 0.5) * math.tau
-            x = math.sin(ang) * r_w * rad_mul
-            y = -math.cos(ang) * r_d * rad_mul
+            x = math.sin(ang) * r_w * rad_mul * w_shape
+            y = -math.cos(ang) * r_d * rad_mul * d_shape
             row.append(bm.verts.new((x, y, z)))
         rows.append(row)
     for ir in range(rings):
@@ -187,18 +219,36 @@ class Char3DRig:
         self.mat_shoe = new_pbr_mat(f"Mat_{role}_Sneaker", color=shoe_rgb, roughness=0.30, coat=0.40)
         self.mat_sole = new_pbr_mat(f"Mat_{role}_Sole", color=(0.92, 0.90, 0.85, 1.0), roughness=0.48)
 
+        # Matching Sleeve & Cuff materials (exact sRGB->linear match to textures_v4.py!)
+        if is_raka:
+            self._torso_style = 'boy_overshirt'
+            sleeve_lin = _srgb_lin(24, 44, 82)
+            cuff_lin = _srgb_lin(36, 64, 118)
+        elif is_dina:
+            self._torso_style = 'girl_hoodie'
+            sleeve_lin = _srgb_lin(228, 126, 112)
+            cuff_lin = _srgb_lin(248, 232, 218)
+        else:
+            self._torso_style = 'boy_oblong'
+            sleeve_lin = _srgb_lin(218, 158, 42)
+            cuff_lin = _srgb_lin(46, 40, 32)
+        self.mat_sleeve = new_pbr_mat(f"Mat_{role}_Sleeve", color=sleeve_lin, roughness=0.68, sheen=0.45)
+        self.mat_cuff = new_pbr_mat(f"Mat_{role}_Cuff", color=cuff_lin, roughness=0.72, sheen=0.35)
+
         # Build clean hierarchical joint tree! (Default facing -Y toward camera!)
         self.root = _empty(f"Char_{role}", (0, 0, 0), col=col)
         hip_h = 0.72 if is_raka else (0.68 if is_dina else 0.70)
         self.pelvis_rest_z = hip_h
         self.pelvis = _empty(f"{role}_Pelvis", (0, 0, hip_h), self.root, col)
 
-        # Short chunky rounded pill torso (UV-wrapped w/ clothing graphic!)
-        tw = 0.215 if is_raka else (0.205 if is_dina else 0.232)
-        td = 0.165 if is_raka else (0.158 if is_dina else 0.175)
+        # Gender-tailored chunky rounded torso (UV-wrapped w/ clothing graphic!)
+        tw = 0.218 if is_raka else (0.198 if is_dina else 0.232)
+        td = 0.165 if is_raka else (0.154 if is_dina else 0.175)
         th = 0.44 if is_raka else (0.41 if is_dina else 0.43)
         self.torso = _empty(f"{role}_Torso", (0, 0, 0.0), self.pelvis, col)
-        _build_uv_pill_torso(f"{role}_PillTorso", tw, td, th, self.mat_shirt, self.torso, col)
+        _build_uv_pill_torso(f"{role}_PillTorso", tw, td, th, self.mat_shirt, self.torso, col, style=self._torso_style)
+        # Subtle white neck stem connecting shirt collar cleanly into glossy head
+        _capsule(f"{role}_Neck", 0.068, 0.062, 0.075, (0, 0, th + 0.015), mat=self.mat_head, parent=self.torso, col=col, ink=0.005)
 
         # BIG Pure-White Glossy 3D Sphere Head (~42% of total height!)
         self.head = _empty(f"{role}_Head", (0, 0, th + 0.02), self.torso, col)
@@ -237,28 +287,76 @@ class Char3DRig:
             _capsule(f"{role}_HatCrown", hrx * 1.04, hrx * 0.88, 0.165, (0, 0.005, 0.470), mat=self.mat_hat, parent=self.head, col=col, ink=0.008)
             _capsule(f"{role}_HatBrim", hrx * 1.32, hrx * 1.08, 0.040, (0, -0.01, 0.398), rot=(0.04, 0, 0), mat=self.mat_hat, parent=self.head, col=col, ink=0.008)
 
-        # Smooth Black 3D Rubber-Hose Arms (round joints, cute ball hands!)
-        self.sh_l = _empty(f"{role}_ShL", (-tw - 0.012, 0, th * 0.72), self.torso, col)
-        self.sh_r = _empty(f"{role}_ShR", (tw + 0.012, 0, th * 0.72), self.torso, col)
+        # Gender-tailored shoulders seated cleanly INSIDE shirt contour (zero floating joint gaps!)
+        sh_x = tw * (0.78 if is_dina else 0.88)
+        sh_z = th * (0.71 if is_dina else 0.74)
+        self.sh_l = _empty(f"{role}_ShL", (-sh_x, 0, sh_z), self.torso, col)
+        self.sh_r = _empty(f"{role}_ShR", (sh_x, 0, sh_z), self.torso, col)
         self.el_l, self.el_r = self._build_arm(self.sh_l, "L"), self._build_arm(self.sh_r, "R")
 
-        # Smooth Black 3D Rubber-Hose Legs (full bending knees & compact dark shoes!)
+        # Full-length 3D trousers/pants & sneakers
         lx = 0.095
         self.hip_l = _empty(f"{role}_HipL", (-lx, 0, 0.04), self.pelvis, col)
         self.hip_r = _empty(f"{role}_HipR", (lx, 0, 0.04), self.pelvis, col)
         self.kn_l = self._build_leg(self.hip_l, "L", hip_h)
         self.kn_r = self._build_leg(self.hip_r, "R", hip_h)
 
-        self.hand_r_anchor = _empty(f"{role}_HandR_Anchor", (0, -0.04, -0.25), self.el_r, col)
+        self.hand_r_anchor = _empty(f"{role}_HandR_Anchor", (0, -0.028, -0.255), self.el_r, col)
         self._active_face = "smile_0"
 
     def _build_arm(self, sh, side):
-        _sphere(f"{self.role}_ShJ_{side}", (0.036, 0.036, 0.036), mat=self.mat_limb, parent=sh, col=self.col, ink=0.0)
-        _capsule(f"{self.role}_UArm_{side}", 0.030, 0.033, 0.24, (0, 0, -0.12), mat=self.mat_limb, parent=sh, col=self.col, ink=0.003)
-        el = _empty(f"{self.role}_Elbow_{side}", (0, 0, -0.24), sh, self.col)
-        _sphere(f"{self.role}_ElJ_{side}", (0.032, 0.032, 0.032), mat=self.mat_limb, parent=el, col=self.col, ink=0.0)
-        _capsule(f"{self.role}_FArm_{side}", 0.028, 0.030, 0.22, (0, 0, -0.11), mat=self.mat_limb, parent=el, col=self.col, ink=0.003)
-        _sphere(f"{self.role}_Hand_{side}", (0.046, 0.046, 0.046), (0, 0, -0.24), mat=self.mat_limb, parent=el, col=self.col, ink=0.004)
+        """Tailored garment sleeve (elbow/3-4) + matching cuff + cohesive white glossy forearm & sculpted palm-thumb hand!"""
+        is_dina = (self.role == 'dina')
+        s_sign = -1.0 if side == "L" else 1.0  # L is -X, R is +X
+
+        # Arm proportions scaled softly for girl vs boy
+        u_len = 0.22 if is_dina else 0.23
+        f_len = 0.20 if is_dina else 0.21
+        sl_top = 0.056 if is_dina else 0.064
+        sl_bot = 0.049 if is_dina else 0.058
+        arm_top = 0.032 if is_dina else 0.036
+        arm_bot = 0.027 if is_dina else 0.031
+
+        # 1) Rounded shoulder cap merging cleanly out of the torso shirt
+        _sphere(f"{self.role}_ShCap_{side}", (sl_top * 1.05, sl_top * 0.98, sl_top * 1.02),
+                (s_sign * 0.008, 0, 0.0), mat=self.mat_sleeve, parent=sh, col=self.col, ink=0.005)
+        # 2) Upper-arm garment sleeve (reaches elbow!)
+        _capsule(f"{self.role}_Sleeve_{side}", sl_bot, sl_top, u_len,
+                 (s_sign * 0.012, 0, -u_len * 0.5), mat=self.mat_sleeve, parent=sh, col=self.col, ink=0.005)
+
+        el = _empty(f"{self.role}_Elbow_{side}", (s_sign * 0.014, 0, -u_len), sh, self.col)
+
+        if is_dina:
+            # Girl pastel hoodie: cute 3/4 sleeve extending past elbow + cream rib cuff!
+            ext = 0.085
+            _sphere(f"{self.role}_ElSleeve_{side}", (sl_bot * 0.98, sl_bot * 0.98, sl_bot * 0.98),
+                    (0, 0, 0), mat=self.mat_sleeve, parent=el, col=self.col, ink=0.004)
+            _capsule(f"{self.role}_SleeveExt_{side}", sl_bot * 0.88, sl_bot * 0.96, ext,
+                     (0, 0, -ext * 0.5), mat=self.mat_sleeve, parent=el, col=self.col, ink=0.004)
+            _capsule(f"{self.role}_Cuff_{side}", sl_bot * 0.86, sl_bot * 0.90, 0.028,
+                     (0, 0, -ext - 0.008), mat=self.mat_cuff, parent=el, col=self.col, ink=0.004)
+            _capsule(f"{self.role}_FArm_{side}", arm_bot, arm_top * 0.92, f_len - ext + 0.02,
+                     (0, 0, -ext - (f_len - ext) * 0.5), mat=self.mat_head, parent=el, col=self.col, ink=0.004)
+        else:
+            # Boy overshirt / oblong: crisp rolled cuff right at elbow + clean white forearm!
+            _capsule(f"{self.role}_Cuff_{side}", sl_bot * 0.95, sl_bot * 1.03, 0.032,
+                     (0, 0, 0.008), mat=self.mat_cuff, parent=el, col=self.col, ink=0.004)
+            _sphere(f"{self.role}_ElJ_{side}", (arm_top * 1.02, arm_top * 1.02, arm_top * 1.02),
+                    (0, 0, -0.006), mat=self.mat_head, parent=el, col=self.col, ink=0.0)
+            _capsule(f"{self.role}_FArm_{side}", arm_bot, arm_top, f_len,
+                     (0, 0, -f_len * 0.5), mat=self.mat_head, parent=el, col=self.col, ink=0.0045)
+
+        # 3) Sculpted cute white cartoon hand (rounded palm/mitten + inner thumb, matches white head!)
+        hand_z = -f_len - 0.028
+        pw = 0.039 if is_dina else 0.044
+        pd = 0.024 if is_dina else 0.027
+        ph = 0.045 if is_dina else 0.050
+        _sphere(f"{self.role}_HandPalm_{side}", (pw, pd, ph),
+                (0, -0.006, hand_z), mat=self.mat_head, parent=el, col=self.col, segs=20, rings=14, ink=0.0045)
+        # Separate rounded thumb pointing forward/inward for expressive silhouette!
+        _sphere(f"{self.role}_HandThumb_{side}", (0.016, 0.016, 0.028),
+                (-s_sign * pw * 0.72, -0.016, hand_z + 0.012),
+                rot=(0.35, s_sign * 0.52, 0), mat=self.mat_head, parent=el, col=self.col, segs=14, rings=10, ink=0.003)
         return el
 
     def _build_leg(self, hip, side, hip_h):
