@@ -14,7 +14,7 @@ import math
 import bpy
 import bmesh
 from mathutils import Vector, Matrix
-from materials import new_pbr_mat, add_noise_bump_and_color
+from materials import new_pbr_mat, add_noise_bump_and_color, add_ink_hull
 
 def _smooth(obj):
     if obj.type == 'MESH' and obj.data:
@@ -41,6 +41,8 @@ def _sphere(name, radii, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, co
     col.objects.link(obj)
     if parent: obj.parent = parent
     _smooth(obj)
+    if mat and "Eye" not in name and "Iris" not in name and "Lid" not in name and "Mouth" not in name:
+        add_ink_hull(obj, thickness=0.0085)
     return obj
 
 def _capsule(name, r1, r2, length, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, col=None, segs=20):
@@ -54,6 +56,8 @@ def _capsule(name, r1, r2, length, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, paren
     col.objects.link(obj)
     if parent: obj.parent = parent
     _smooth(obj)
+    if mat:
+        add_ink_hull(obj, thickness=0.0075)
     return obj
 
 def _rbox(name, size, loc=(0, 0, 0), rot=(0, 0, 0), bevel=0.025, mat=None, parent=None, col=None):
@@ -68,6 +72,8 @@ def _rbox(name, size, loc=(0, 0, 0), rot=(0, 0, 0), bevel=0.025, mat=None, paren
     col.objects.link(obj)
     if parent: obj.parent = parent
     _smooth(obj)
+    if mat and "Buckle" not in name and "Brow" not in name:
+        add_ink_hull(obj, thickness=0.0065)
     return obj
 
 class Char3DRig:
@@ -154,7 +160,7 @@ class Char3DRig:
         for sx in (-1, 1):
             _sphere(f"{role}_EyeW_{sx}", (0.034, 0.026, 0.036), (sx * 0.060, -0.156, 0.172), mat=self.mat_eye_w, parent=self.head, col=col)
             _sphere(f"{role}_Iris_{sx}", (0.019, 0.014, 0.021), (sx * 0.060, -0.177, 0.172), mat=self.mat_iris, parent=self.head, col=col)
-            brow = _rbox(f"{role}_Brow_{sx}", (0.068, 0.022, 0.018), (sx * 0.062, -0.168, 0.222), bevel=0.006, mat=self.mat_hair, parent=self.head, col=col)
+            brow = _rbox(f"{role}_Brow_{sx}", (0.076, 0.024, 0.023), (sx * 0.062, -0.172, 0.228), bevel=0.007, mat=self.mat_hair, parent=self.head, col=col)
             lid = _sphere(f"{role}_Lid_{sx}", (0.038, 0.030, 0.036), (sx * 0.060, -0.160, 0.195), mat=self.mat_skin, parent=self.head, col=col)
             lid.scale = (1.0, 1.0, 0.05)
             self.brows.append(brow)

@@ -16,7 +16,7 @@ from mathutils import Vector, Matrix, Euler
 from materials import (
     new_pbr_mat, add_noise_bump_and_color, make_ballast_material,
     make_rail_steel_material, make_rail_rust_material, make_banana_leaf_material,
-    make_striped_image_material,
+    make_striped_image_material, add_ink_hull,
 )
 
 def smooth_obj(obj):
@@ -596,6 +596,55 @@ def build_world(tex_paths):
     train = build_kai_train(col)
     phone = build_phone_prop(col, tex_paths)
 
+    # Apply subtle Ricks Clips inverted-hull ink outlines to key architecture/props/trees/train!
+    for o in col.objects:
+        if o.type == 'MESH' and any(k in o.name for k in (
+            "Pos_Wall", "Pos_Dado", "Pos_Plinth", "Roof_Ridge", "Tile_",
+            "SignBoard", "Gate_Box", "Gate_Arm", "Gate_X",
+            "Hull_", "Loco_Nose", "Loco_Cowcatcher",
+            "Banana_", "Phone_Body",
+        )):
+            th = 0.014 if ("Hull_" in o.name or "Loco_" in o.name or "Pos_" in o.name) else 0.008
+            add_ink_hull(o, thickness=th)
+
+    # Living 3D Ricks FX Pool: soaring sunset birds, golden dust motes, 3D "!" bang, 3D sweatdrop, dust burst!
+    mat_bird = new_pbr_mat("Mat_Bird", color=(0.04, 0.03, 0.04, 1.0), roughness=0.6)
+    birds = []
+    for bi in range(5):
+        b = make_box(f"Bird_{bi}", (0.55, 0.14, 0.03), (-6 + bi * 2.4, 14 + (bi % 2) * 3, 7.2 + (bi % 3) * 0.8), mat=mat_bird, col=col)
+        birds.append(b)
+
+    mat_mote = new_pbr_mat("Mat_DustMote", color=(1.0, 0.94, 0.72, 1.0), emission=(1.0, 0.90, 0.62, 1.0), emission_strength=4.0)
+    motes = []
+    rnd_m = random.Random(77)
+    for mi in range(18):
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.025)
+        mm = bpy.data.meshes.new(f"Mote_{mi}"); bm.to_mesh(mm); bm.free()
+        mo = link_obj(f"Mote_{mi}", mm, mat=mat_mote, col=col,
+                      loc=(rnd_m.uniform(-4.5, 4.5), rnd_m.uniform(-3.0, 3.5), rnd_m.uniform(0.6, 3.6)))
+        motes.append(mo)
+
+    # 3D Exclamation "!" on Dina
+    mat_bang = new_pbr_mat("Mat_Bang_Red", color=(0.92, 0.16, 0.12, 1.0), emission=(0.95, 0.18, 0.12, 1.0), emission_strength=2.5)
+    bang = bpy.data.objects.new("FX_Bang", None); bang.location = (0, 0, -20); col.objects.link(bang)
+    make_box("Bang_Bar", (0.09, 0.07, 0.28), (0, 0, 0.20), bevel=0.018, mat=mat_bang, col=col, parent=bang)
+    make_box("Bang_Dot", (0.095, 0.07, 0.095), (0, 0, -0.02), bevel=0.018, mat=mat_bang, col=col, parent=bang)
+
+    # 3D Glossy Blue Sweatdrop on Bimo
+    mat_sw = new_pbr_mat("Mat_Sweat_Blue", color=(0.35, 0.78, 1.0, 1.0), roughness=0.05, coat=1.0, emission=(0.25, 0.65, 1.0, 1.0), emission_strength=1.5)
+    bm_sw = bmesh.new(); bmesh.ops.create_cone(bm_sw, cap_ends=True, segments=14, radius1=0.055, radius2=0.008, depth=0.16)
+    sw_m = bpy.data.meshes.new("FX_Sweat"); bm_sw.to_mesh(sw_m); bm_sw.free()
+    sweat = link_obj("FX_Sweat", sw_m, mat=mat_sw, col=col, loc=(0, 0, -20)); smooth_obj(sweat)
+
+    # 3D Dust puffs (phone landing / Raka jump escape)
+    mat_dust = new_pbr_mat("Mat_DustPuff", color=(0.86, 0.80, 0.70, 1.0), roughness=0.92)
+    puffs = []
+    for pi in range(8):
+        bm_p = bmesh.new(); bmesh.ops.create_icosphere(bm_p, subdivisions=2, radius=0.12)
+        pm = bpy.data.meshes.new(f"DustPuff_{pi}"); bm_p.to_mesh(pm); bm_p.free()
+        po = link_obj(f"DustPuff_{pi}", pm, mat=mat_dust, col=col, loc=(0, 0, -20)); smooth_obj(po)
+        puffs.append(po)
+
     return {
         "gate_pivot": gate_pivot,
         "mat_siren_l": mat_sl,
@@ -603,4 +652,9 @@ def build_world(tex_paths):
         "siren_light": siren_light,
         "train": train,
         "phone": phone,
+        "birds": birds,
+        "motes": motes,
+        "bang": bang,
+        "sweat": sweat,
+        "puffs": puffs,
     }

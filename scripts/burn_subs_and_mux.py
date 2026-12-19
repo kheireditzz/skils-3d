@@ -51,8 +51,8 @@ def main():
                 accent = bool(a)
                 break
         if word:
-            # Keep macro phone shots (5: 14.3-18.8, 10: 31.45-36.35) cleanly low!
-            sub_y = 1720 if ((14.3 <= t < 18.8) or (31.45 <= t < 36.35)) else 1420
+            # Ricks Clips exact safe zone: y=1250/1920 (shifted low y=1680 on phone macro shots!)
+            sub_y = 1680 if ((14.3 <= t < 18.8) or (31.45 <= t < 36.35)) else 1250
             fill = (255, 225, 77, 255) if accent else (255, 255, 255, 255)
             d.text((540, sub_y), word, font=font, fill=fill, anchor="mm",
                    stroke_width=10, stroke_fill=(17, 16, 14, 255))
@@ -60,17 +60,21 @@ def main():
         out_f = sub_dir / f"f_{idx:05d}.jpg"
         im.convert("RGB").save(out_f, quality=94)
 
+    # Ricks Clips exact post-finish: soft face/highlight glow (screen blend 0.4, gblur=sigma=20)
     subprocess.run([
         "ffmpeg", "-y", "-loglevel", "warning",
         "-framerate", str(fps),
         "-i", str(sub_dir / "f_%05d.jpg"),
         "-i", str(audio_wav),
+        "-filter_complex",
+        "[0:v]format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.4,format=yuv420p[v]",
+        "-map", "[v]", "-map", "1:a:0",
         "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-movflags", "+faststart", "-shortest",
         str(out_mp4),
     ], check=True)
-    print(f"DONE {out_mp4} ({len(frames)} frames, Lilita One burned-in + -14 LUFS audio)")
+    print(f"DONE {out_mp4} ({len(frames)} frames, Ricks face-glow 0.4 + Lilita One burned-in + -14 LUFS audio)")
 
 if __name__ == "__main__":
     main()

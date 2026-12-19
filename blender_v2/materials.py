@@ -237,3 +237,58 @@ def generate_textures(tex_dir: Path):
     paths["phone"] = str(phone_p)
 
     return paths
+
+def get_ink_material():
+    """Ricks Clips signature inverted-hull warm espresso ink outline (#1c1410)."""
+    name = "Mat_Ricks_Ink"
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    emit = nt.nodes.new("ShaderNodeEmission")
+    emit.inputs[0].default_value = (0.014, 0.008, 0.005, 1.0)  # deep warm #1c1410 linear
+    emit.inputs[1].default_value = 1.0
+    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix_sh = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(geom.outputs["Backfacing"], mix.inputs[0])
+    nt.links.new(emit.outputs[0], mix.inputs[1])
+    nt.links.new(trans.outputs[0], mix.inputs[2])
+    # Zero shadow artifacts in Cycles: ink hull is invisible to shadow & diffuse bounce rays!
+    math_or = nt.nodes.new("ShaderNodeMath")
+    math_or.operation = 'MAXIMUM'
+    nt.links.new(lp.outputs["Is Shadow Ray"], math_or.inputs[0])
+    nt.links.new(lp.outputs["Is Diffuse Ray"], math_or.inputs[1])
+    nt.links.new(math_or.outputs["Value"], mix_sh.inputs[0])
+    nt.links.new(mix.outputs[0], mix_sh.inputs[1])
+    nt.links.new(trans.outputs[0], mix_sh.inputs[2])
+    nt.links.new(mix_sh.outputs[0], out.inputs[0])
+    try:
+        mat.use_backface_culling = False
+        mat.use_backface_culling_shadow = True
+    except Exception:
+        pass
+    return mat
+
+def add_ink_hull(obj, thickness=0.009):
+    """Apply crisp Ricks Clips inverted-hull outline modifier to a solid 3D mesh."""
+    if not obj or obj.type != 'MESH' or not obj.data:
+        return obj
+    ink = get_ink_material()
+    mats = obj.data.materials
+    if ink.name not in [m.name for m in mats if m]:
+        mats.append(ink)
+    idx = len(mats) - 1
+    mod = obj.modifiers.new("RicksInk", 'SOLIDIFY')
+    mod.thickness = thickness
+    mod.offset = 1.0
+    mod.use_flip_normals = True
+    mod.use_rim = False
+    mod.material_offset = idx
+    return obj
+

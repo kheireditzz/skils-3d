@@ -41,21 +41,38 @@ CHUNK_TOTAL = int(os.environ.get("CHUNK_TOTAL", "1"))
 OUT_DIR = Path(os.environ.get("OUT_DIR", str(ROOT / "out_blender")))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# 12 Rapid Continuous-Motion Shots (KAMERA NO DIAM!) — Blender Z-up, +Y north, -Y south!
+# 20 Rapid Ricks-Clips Two-Speed Compositions (~2.2s avg, scale jumps + Dutch roll + heavy DOF!)
+# Tuple: (id, t0, t1, lens_mm, cam_start->end, look_start->end, roll_a_deg, roll_b_deg, fstop)
 SHOTS = [
-    (1,  0.00,  5.25, 32, [(-5.4, -9.2, 5.2), (0.8, -6.2, 2.3)],   [(0.0, 0.5, 1.3), (0.0, -2.0, 1.1)]),
-    (2,  5.25,  8.10, 44, [(2.4, -5.2, 1.7),  (1.2, -4.4, 1.5)],   [(0.85, -2.4, 1.25), (0.85, -2.4, 1.3)]),
-    (3,  8.10, 12.20, 35, [(-3.4, -5.2, 1.3), (-0.4, -5.0, 1.9)],  [(-1.2, -1.6, 1.8), (0.2, -1.6, 1.3)]),
-    (4, 12.20, 14.30, 46, [(-2.4, -4.9, 1.6), (-1.1, -4.2, 1.5)],  [(-0.88, -2.45, 1.32), (-0.88, -2.45, 1.35)]),
-    (5, 14.30, 18.80, 40, [(2.6, -3.9, 1.8),  (1.3, -1.9, 0.88)],  [(0.8, -1.8, 1.1), (0.35, 0.0, 0.25)]),
-    (6, 18.80, 22.00, 48, [(1.9, -4.4, 1.6),  (1.05, -3.95, 1.5)], [(0.85, -2.4, 1.3), (0.85, -2.4, 1.35)]),
-    (7, 22.00, 24.45, 45, [(-1.1, -4.5, 1.3), (0.2, -3.95, 1.45)], [(0.0, -2.35, 1.35), (0.05, -2.25, 1.42)]),
-    (8, 24.45, 29.00, 34, [(4.2, -4.6, 1.9),  (2.4, -2.9, 1.35)],  [(-2.2, 0.0, 1.3), (-0.4, 0.1, 1.15)]),
-    (9, 29.00, 31.45, 42, [(-1.8, -5.0, 1.55),(0.65, -4.85, 1.5)], [(-0.2, -2.4, 1.32), (0.2, -2.4, 1.35)]),
-    (10,31.45, 36.35, 36, [(2.8, -2.4, 1.15), (2.2, -4.4, 1.65)],  [(0.25, 0.0, 0.65), (0.0, -1.8, 1.2)]),
-    (11,36.35, 40.25, 30, [(3.6, -4.2, 1.55), (1.8, -5.3, 1.75)],  [(-0.6, 0.1, 1.6), (0.4, 0.1, 1.55)]),
-    (12,40.25, 44.53, 35, [(-0.6, -5.3, 1.65),(0.9, -6.9, 2.25)],  [(0.15, -2.0, 1.35), (0.45, 0.4, 1.65)]),
+    (1,  0.00,  2.60, 30, [(-5.8, -9.6, 5.6), (-1.4, -7.2, 3.0)], [(0.0, 0.8, 1.4), (0.0, -2.5, 1.2)],   -3.6,  1.2, 5.6),
+    (2,  2.60,  5.25, 36, [(-1.4, -6.2, 2.0), (0.85, -5.3, 1.55)],[(0.0, -2.8, 1.2), (0.1, -2.3, 1.25)],   1.8, -1.2, 4.0),
+    (3,  5.25,  8.10, 48, [(2.3, -4.9, 1.68), (1.15, -4.15, 1.5)],[(0.85, -2.4, 1.28),(0.85, -2.4, 1.32)], 1.6, -1.4, 2.2),
+    (4,  8.10, 10.15, 34, [(-3.6, -5.1, 1.25),(-1.9, -4.6, 1.95)],[(-1.9, -1.6, 1.9), (-1.5, -1.6, 2.2)],-2.4,  2.0, 3.2),
+    (5, 10.15, 12.20, 36, [(-1.8, -4.9, 1.85),(0.4, -5.1, 1.65)], [(-0.2, -1.6, 1.35),(0.3, -1.6, 1.2)],  1.4, -1.8, 4.0),
+    (6, 12.20, 14.30, 50, [(-2.3, -4.7, 1.58),(-1.1, -4.05, 1.48)],[(-0.88,-2.45,1.32),(-0.88,-2.45,1.36)],2.6,-2.0, 2.0),
+    (7, 14.30, 16.55, 38, [(2.7, -3.7, 1.95), (1.6, -2.15, 0.95)],[(0.8, -2.0, 1.15), (0.4, -0.2, 0.4)], -2.8,  2.2, 3.5),
+    (8, 16.55, 18.80, 52, [(1.35, -1.65, 0.72),(0.88, -1.22, 0.56)],[(0.35, 0.0, 0.24),(0.35, 0.0, 0.22)],1.4, -1.2, 2.2),
+    (9, 18.80, 20.45, 50, [(1.95, -4.2, 1.62),(1.15, -3.85, 1.52)],[(0.85, -2.4, 1.34),(0.85, -2.4, 1.36)],-2.2, 2.0, 2.0),
+    (10,20.45, 22.00, 38, [(1.4, -5.1, 1.55), (0.3, -4.6, 1.68)], [(0.3, -1.8, 1.05), (0.2, -0.8, 0.8)],  1.6, -1.4, 3.2),
+    (11,22.00, 24.45, 48, [(-1.05,-4.35, 1.32),(0.25, -3.85, 1.46)],[(0.0, -2.35, 1.38),(0.05,-2.25,1.42)],-1.8, 1.4, 2.0),
+    (12,24.45, 26.85, 34, [(4.4, -4.5, 2.05), (3.1, -3.5, 1.55)], [(-3.2, 0.0, 1.45), (-1.4, 0.0, 1.2)], 2.2, -1.8, 4.5),
+    (13,26.85, 29.00, 38, [(2.8, -3.1, 1.45), (1.9, -2.2, 1.25)], [(0.15, -0.8, 1.15),(0.25, -0.2, 1.0)],-2.0,  1.6, 3.2),
+    (14,29.00, 31.45, 44, [(-1.85,-4.95, 1.58),(0.65, -4.7, 1.52)],[(-0.2, -2.4, 1.32),(0.2, -2.4, 1.35)],-3.2, 2.8, 2.2),
+    (15,31.45, 33.45, 42, [(2.3, -1.65, 1.05), (1.75, -1.35, 0.82)],[(0.28, -0.2, 0.62),(0.30, -0.1, 0.50)],2.6,-2.0, 2.4),
+    (16,33.45, 36.35, 35, [(2.7, -2.9, 1.25), (2.2, -4.75, 1.72)], [(0.22, -0.5, 0.85),(0.0, -2.1, 1.22)],-2.8, 2.2, 3.5),
+    (17,36.35, 38.30, 28, [(3.8, -3.9, 1.45), (2.8, -4.7, 1.62)], [(-0.9, 0.1, 1.65), (0.1, 0.1, 1.55)],  2.4, -2.0, 4.0),
+    (18,38.30, 40.25, 30, [(2.5, -4.9, 1.62), (1.5, -5.4, 1.78)], [(0.2, -0.3, 1.5), (0.35, -1.2, 1.38)],-2.0,  1.4, 3.6),
+    (19,40.25, 42.35, 42, [(-0.4, -5.0, 1.55), (0.35, -4.75, 1.58)],[(0.25, -2.2, 1.32),(0.35,-2.2,1.34)],-1.2, 1.0, 2.4),
+    (20,42.35, 44.53, 34, [(0.35, -5.2, 1.65), (1.05, -7.2, 2.4)], [(0.2, -1.8, 1.38), (0.6, 0.6, 1.72)], -0.8, 1.4, 5.6),
 ]
+
+def two_speed(x):
+    """Ricks Clips signature two-speed flight: fast eased-out arrival (0.38s), then slow living creep!"""
+    c = max(0.0, min(1.0, x))
+    if c < 0.25:
+        u = c / 0.25
+        return 0.72 * (1.0 - (1.0 - u) ** 3)
+    return 0.72 + 0.28 * ((c - 0.25) / 0.75)
 
 def lerp(a, b, t):
     return a + (b - a) * t
@@ -117,19 +134,32 @@ def setup_sky_and_render(scene):
             continue
     scene.view_settings.exposure = -0.35
 
-    # Compositor Glare (true cinematic HDR bloom on headlights, sirens & gleaming rails!)
+    # Compositor: Mist Aerial Golden Haze + Glare (HDR Bloom!) — Celyxi + Ricks Clips signature!
+    scene.view_layers[0].use_pass_mist = True
+    scene.world.mist_settings.start = 12.0
+    scene.world.mist_settings.depth = 48.0
+    scene.world.mist_settings.falloff = 'QUADRATIC'
     scene.use_nodes = True
     cnt = scene.node_tree
     cnt.nodes.clear()
     rl = cnt.nodes.new("CompositorNodeRLayers")
+    haze = cnt.nodes.new("CompositorNodeMixRGB")
+    haze.blend_type = 'MIX'
+    haze.inputs[2].default_value = (0.96, 0.78, 0.58, 1.0) # warm sunset aerial haze!
+    mist_mul = cnt.nodes.new("CompositorNodeMath")
+    mist_mul.operation = 'MULTIPLY'
+    mist_mul.inputs[1].default_value = 0.28
+    cnt.links.new(rl.outputs["Mist"], mist_mul.inputs[0])
+    cnt.links.new(mist_mul.outputs["Value"], haze.inputs["Fac"])
+    cnt.links.new(rl.outputs["Image"], haze.inputs[1])
     glare = cnt.nodes.new("CompositorNodeGlare")
     glare.glare_type = 'FOG_GLOW'
     glare.quality = 'HIGH'
-    glare.threshold = 1.45
-    glare.mix = -0.25
+    glare.threshold = 1.40
+    glare.mix = -0.22
     glare.size = 7
     co = cnt.nodes.new("CompositorNodeComposite")
-    cnt.links.new(rl.outputs["Image"], glare.inputs["Image"])
+    cnt.links.new(haze.outputs["Image"], glare.inputs["Image"])
     cnt.links.new(glare.outputs["Image"], co.inputs["Image"])
 
     # Engine auto-detection (Colab GPU OPTIX/CUDA -> Cycles CPU -> EEVEE Next!)
@@ -208,8 +238,8 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
         for s in SHOTS:
             if s[1] <= t < s[2]:
                 shot = s; break
-        sid, t0, t1, lens, cpts, lpts = shot
-        p = smooth((t - t0) / max(0.01, t1 - t0))
+        sid, t0, t1, lens, cpts, lpts, roll_a, roll_b, fstop = shot
+        p = two_speed((t - t0) / max(0.01, t1 - t0))
 
         # Train timeline (moves along +X at Y=0!)
         train_vis = 24.45 <= t < 40.35
@@ -220,21 +250,62 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
         train.location = (tx if train_vis else -75.0, 0.0, 0.30)
         train.keyframe_insert("location", frame=f)
 
-        # Camera flight + living drift + railway shake!
+        # Ricks Two-Speed Camera + Living Drift + Continuous Dutch Roll + Heavy Dialogue DOF!
         cp = Vector([lerp(cpts[0][i], cpts[1][i], p) for i in range(3)])
         lp = Vector([lerp(lpts[0][i], lpts[1][i], p) for i in range(3)])
-        cp.x += math.sin(t * 1.45) * 0.04
-        cp.z += math.cos(t * 1.15) * 0.025
+        cp.x += math.sin(t * 1.45) * 0.045
+        cp.z += math.cos(t * 1.15) * 0.028
         if train_vis:
-            shk = max(0.0, 1.0 - abs(tx) / 24.0) * (0.12 if sid == 11 else 0.035)
+            shk = max(0.0, 1.0 - abs(tx) / 24.0) * (0.12 if sid in (17, 18) else 0.035)
             cp.x += math.sin(t * 62.0) * shk
             cp.z += math.cos(t * 53.0) * shk * 0.8
         cam.location = cp
-        cam.rotation_euler = (lp - cp).to_track_quat('-Z', 'Y').to_euler()
+        rot_q = (lp - cp).to_track_quat('-Z', 'Y')
+        roll_rad = math.radians(lerp(roll_a, roll_b, p) + math.sin(t * 0.95) * 0.35)
+        eul = rot_q.to_euler()
+        eul.rotate_axis('Z', roll_rad)
+        cam.rotation_euler = eul
         cam_d.lens = lens
+        cam_d.dof.use_dof = True
+        cam_d.dof.focus_distance = (lp - cp).length
+        cam_d.dof.aperture_fstop = fstop
         cam.keyframe_insert("location", frame=f)
         cam.keyframe_insert("rotation_euler", frame=f)
         cam_d.keyframe_insert("lens", frame=f)
+        cam_d.dof.keyframe_insert("focus_distance", frame=f)
+        cam_d.dof.keyframe_insert("aperture_fstop", frame=f)
+
+        # Living 3D Birds, Floating Golden Dust Motes, Bang "!", Sweatdrop & Dust Puffs!
+        for bi, bird in enumerate(assets["birds"]):
+            bx = -14.0 + ((t * 1.85 + bi * 5.2) % 30.0)
+            bird.location = (bx, 13.0 + (bi % 2) * 3.0, 7.0 + math.sin(t * 3.2 + bi) * 0.45)
+            bird.rotation_euler = (0, math.sin(t * 9.5 + bi) * 0.35, 0)
+            bird.keyframe_insert("location", frame=f)
+            bird.keyframe_insert("rotation_euler", frame=f)
+        for mi, mote in enumerate(assets["motes"]):
+            mote.location.x += math.sin(t * 0.7 + mi) * 0.004
+            mote.location.z += math.cos(t * 0.55 + mi * 1.3) * 0.003
+            mote.keyframe_insert("location", frame=f)
+        bang_on = 18.8 <= t < 31.5
+        assets["bang"].location = (0.95, -2.35, 1.98 + math.sin(t * 18) * 0.05) if bang_on else (0, 0, -20)
+        assets["bang"].keyframe_insert("location", frame=f)
+        sw_on = (10.2 <= t < 18.8) or (26.0 <= t < 40.2)
+        sw_drop = (t * 1.4) % 0.85
+        assets["sweat"].location = (-0.65, -2.32, 1.66 - sw_drop * 0.22) if sw_on else (0, 0, -20)
+        assets["sweat"].keyframe_insert("location", frame=f)
+        puff_t = (t - 16.40) if 16.40 <= t < 17.30 else ((t - 35.15) if 35.15 <= t < 36.05 else -1.0)
+        p_center = (0.35, 0.0, 0.22) if t < 25 else (0.0, -2.35, 0.14)
+        for pi, po in enumerate(assets["puffs"]):
+            if puff_t >= 0:
+                u = puff_t / 0.90
+                ang = (pi / len(assets["puffs"])) * math.tau
+                po.location = (p_center[0] + math.cos(ang) * u * 0.65, p_center[1] + math.sin(ang) * u * 0.55, p_center[2] + math.sin(u * math.pi) * 0.28)
+                s_pf = max(0.01, (1.0 - u) * 1.3)
+                po.scale = (s_pf, s_pf, s_pf)
+            else:
+                po.location = (0, 0, -20)
+            po.keyframe_insert("location", frame=f)
+            po.keyframe_insert("scale", frame=f)
 
         # Gate arm (open = -1.25 rad upright, closed = 0.0 rad horizontal!)
         if t < 8.4: gp = 0.0
