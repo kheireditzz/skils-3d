@@ -38,7 +38,7 @@ RES_W = int(os.environ.get("RES_W", "720"))
 RES_H = int(os.environ.get("RES_H", "1280"))
 CHUNK_IDX = int(os.environ.get("CHUNK_IDX", "0"))
 CHUNK_TOTAL = int(os.environ.get("CHUNK_TOTAL", "1"))
-OUT_DIR = Path(os.environ.get("OUT_DIR", str(ROOT / "out_blender")))
+OUT_DIR = Path(os.environ.get("OUT_DIR", str(ROOT / "out_blender"))).resolve()
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # 20 Rapid Ricks-Clips Two-Speed Compositions (~2.2s avg, scale jumps + Dutch roll + heavy DOF!)
@@ -58,7 +58,7 @@ SHOTS = [
     (12,24.45, 26.85, 34, [(4.4, -4.5, 2.05), (3.1, -3.5, 1.55)], [(-3.2, 0.0, 1.45), (-1.4, 0.0, 1.2)], 2.2, -1.8, 4.5),
     (13,26.85, 29.00, 38, [(2.8, -3.1, 1.45), (1.9, -2.2, 1.25)], [(0.15, -0.8, 1.15),(0.25, -0.2, 1.0)],-2.0,  1.6, 3.2),
     (14,29.00, 31.45, 44, [(-1.85,-4.95, 1.58),(0.65, -4.7, 1.52)],[(-0.2, -2.4, 1.32),(0.2, -2.4, 1.35)],-3.2, 2.8, 2.2),
-    (15,31.45, 33.45, 42, [(2.3, -1.65, 1.05), (1.75, -1.35, 0.82)],[(0.28, -0.2, 0.62),(0.30, -0.1, 0.50)],2.6,-2.0, 2.4),
+    (15,31.45, 33.45, 33, [(2.95, -2.05, 1.38), (2.25, -1.65, 1.08)],[(0.28, -0.25, 0.72),(0.30, -0.15, 0.56)],2.4,-1.8, 2.8),
     (16,33.45, 36.35, 35, [(2.7, -2.9, 1.25), (2.2, -4.75, 1.72)], [(0.22, -0.5, 0.85),(0.0, -2.1, 1.22)],-2.8, 2.2, 3.5),
     (17,36.35, 38.30, 28, [(3.8, -3.9, 1.45), (2.8, -4.7, 1.62)], [(-0.9, 0.1, 1.65), (0.1, 0.1, 1.55)],  2.4, -2.0, 4.0),
     (18,38.30, 40.25, 30, [(2.5, -4.9, 1.62), (1.5, -5.4, 1.78)], [(0.2, -0.3, 1.5), (0.35, -1.2, 1.38)],-2.0,  1.4, 3.6),
@@ -96,7 +96,7 @@ def setup_sky_and_render(scene, tex_paths):
     sky_p = tex_paths.get("sky", "")
     if sky_p and os.path.exists(sky_p):
         env = nt.nodes.new("ShaderNodeTexEnvironment")
-        env.image = bpy.data.images.load(sky_p, check_existing=True)
+        env.image = bpy.data.images.load(os.path.abspath(sky_p), check_existing=True)
         bg.inputs["Strength"].default_value = 1.05
         nt.links.new(env.outputs["Color"], bg.inputs["Color"])
     else:
@@ -381,12 +381,12 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
             raka.reset_rot(); r_expr = 'shock'
             fly = max(0.0, min(1.0, (t - 14.85) / 1.55))
             if fly < 1.0:
-                ph_loc = Vector((lerp(0.84, 0.35, fly), lerp(-2.25, 0.0, fly), lerp(1.18, 0.24, fly) + math.sin(fly * math.pi) * 1.35))
+                ph_loc = Vector((lerp(0.84, 0.35, fly), lerp(-2.25, 0.0, fly), lerp(1.18, 0.175, fly) + math.sin(fly * math.pi) * 1.35))
                 ph_rot = (fly * math.pi * 5, fly * math.pi * 3, fly * math.pi * 2)
             else:
                 bnc = max(0.0, t - 16.40)
                 hop = abs(math.sin(bnc * 14)) * 0.14 * math.exp(-bnc * 6) if bnc < 0.55 else 0.0
-                ph_loc = Vector((0.35, 0.0, 0.24 + hop))
+                ph_loc = Vector((0.35, 0.0, 0.175 + hop))
                 ph_rot = (0.0, 0.0, 0.42)
         elif t < 22.00:
             dina.set_panic_wave(t * 0.4); d_expr = 'cry'
@@ -407,7 +407,7 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
             dina.set_panic_wave(t * 0.6); d_expr = 'panic'
             bimo.set_panic_wave(t * 0.9); b_expr = 'panic'
         elif t < 31.45:
-            raka.root.location = (0.28, -0.35, 0.18)
+            raka.root.location = (0.28, -0.35, 0.25)
             raka.root.rotation_euler = (0, 0, math.pi)
             raka.set_crouch_grab(0.35); r_expr = 'serious'
             bimo.set_panic_wave(t * 1.1); b_expr = 'panic'
@@ -417,7 +417,7 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
             grab_p = smooth((t - 31.55) / 1.45)
             leap_p = smooth((t - 33.45) / 1.95)
             if leap_p <= 0.001:
-                raka.root.location = (0.28, -0.35, 0.18)
+                raka.root.location = (0.28, -0.35, 0.25)
                 raka.root.rotation_euler = (0, 0, math.pi)
                 raka.set_crouch_grab(grab_p)
                 r_expr = 'serious'
@@ -425,7 +425,7 @@ def animate_scene(scene, assets, raka, dina, bimo, lipsync):
                     phone_attached = raka.hand_r_anchor
             else:
                 arc = math.sin(leap_p * math.pi) * 0.85
-                raka.root.location = (lerp(0.28, 0.0, leap_p), lerp(-0.35, -2.35, leap_p), lerp(0.18, 0.0, leap_p) + arc)
+                raka.root.location = (lerp(0.28, 0.0, leap_p), lerp(-0.35, -2.35, leap_p), lerp(0.25, 0.0, leap_p) + arc)
                 raka.root.rotation_euler = (0, 0, lerp(math.pi, 0.0, smooth(leap_p)))
                 raka.set_leap_air(leap_p)
                 r_expr = 'shock'
@@ -489,10 +489,15 @@ def main():
     lipsync = json.loads((ROOT / "src/data/kr_lipsync.json").read_text())
     animate_scene(scene, assets, raka, dina, bimo, lipsync)
 
+    # Pack ALL textures into memory so ZERO images ever turn magenta!
+    try:
+        bpy.ops.file.pack_all()
+    except Exception as e:
+        print("WARN pack_all:", e)
     # Save reproducible .blend file for inspection or Colab!
     blend_path = OUT_DIR / "perlintasan_v4.blend"
-    bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
-    print(f"SAVED {blend_path}")
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend_path), relative_remap=False)
+    print(f"SAVED {blend_path} (packed textures!)")
 
     if MODE == 'STILLS':
         stills_dir = OUT_DIR / "stills"

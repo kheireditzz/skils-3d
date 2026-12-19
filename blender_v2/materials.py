@@ -183,7 +183,7 @@ def make_striped_image_material(name, tex_path, roughness=0.35, coat=0.45, metal
         nt = mat.node_tree
         bsdf = nt.nodes.get("Principled BSDF")
         img = nt.nodes.new("ShaderNodeTexImage")
-        img.image = bpy.data.images.load(tex_path, check_existing=True)
+        img.image = bpy.data.images.load(os.path.abspath(tex_path), check_existing=True)
         nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
 
@@ -307,7 +307,7 @@ def make_alpha_cutout_material(name, png_path, roughness=0.34, coat=0.35, sss=0.
         nt = mat.node_tree
         bsdf = nt.nodes.get("Principled BSDF")
         img = nt.nodes.new("ShaderNodeTexImage")
-        img.image = bpy.data.images.load(png_path, check_existing=True)
+        img.image = bpy.data.images.load(os.path.abspath(png_path), check_existing=True)
         nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
         nt.links.new(img.outputs["Alpha"], bsdf.inputs["Alpha"])
     try:

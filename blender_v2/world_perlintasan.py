@@ -598,7 +598,7 @@ def build_world(tex_paths):
     mat_grass_3d = new_pbr_mat("Mat_Grass_3D", color=(0.20, 0.44, 0.11, 1.0), roughness=0.55, sss=0.24)
 
     build_banana_tree("Banana_L", (-5.6, 3.2, 0.0), scale=1.22, seed=11, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
-    build_banana_tree("Banana_R", (4.7, 3.1, 0.0), scale=1.18, seed=23, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
+    build_banana_tree("Banana_R", (5.9, 3.3, 0.0), scale=1.18, seed=23, col=col, mat_stem=mat_stem, mat_leaf=mat_leaf, mat_banana=mat_ban, mat_heart=mat_heart)
     build_palm_tree("Palm_BackL", (-7.4, 8.2, 0.0), height=9.2, seed=17, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)
     build_palm_tree("Palm_BackC", (-0.8, 11.4, 0.0), height=10.5, seed=29, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)
     build_palm_tree("Palm_BackR", (7.6, 7.8, 0.0), height=8.8, seed=41, col=col, mat_bark=mat_bark, mat_palm=mat_palm, mat_coconut=mat_coconut)

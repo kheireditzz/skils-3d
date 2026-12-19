@@ -138,7 +138,7 @@ def _make_face_mat(name, png_path):
     bsdf = nt.nodes.get("Principled BSDF")
     if png_path and os.path.exists(png_path):
         img = nt.nodes.new("ShaderNodeTexImage")
-        img.image = bpy.data.images.load(png_path, check_existing=True)
+        img.image = bpy.data.images.load(os.path.abspath(png_path), check_existing=True)
         img.extension = 'CLIP'
         nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
         nt.links.new(img.outputs["Alpha"], bsdf.inputs["Alpha"])
@@ -157,7 +157,7 @@ def _make_shirt_mat(name, png_path, fallback_col):
         nt = mat.node_tree
         bsdf = nt.nodes.get("Principled BSDF")
         img = nt.nodes.new("ShaderNodeTexImage")
-        img.image = bpy.data.images.load(png_path, check_existing=True)
+        img.image = bpy.data.images.load(os.path.abspath(png_path), check_existing=True)
         nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
 
@@ -338,12 +338,13 @@ class Char3DRig:
 
     def set_panic_wave(self, t):
         self.reset_rot()
-        w = math.sin(t * 14.0) * 0.30
-        self.torso.rotation_euler = (0.06, 0, w * 0.2)
-        self.sh_l.rotation_euler = (-2.38, 0, 0.35 + w)
-        self.el_l.rotation_euler = (-0.55, 0, 0)
-        self.sh_r.rotation_euler = (-2.38, 0, -0.35 - w)
-        self.el_r.rotation_euler = (-0.55, 0, 0)
+        w = math.sin(t * 14.0) * 0.24
+        self.torso.rotation_euler = (0.04, 0, w * 0.12)
+        # Spread arms cleanly OUTWARD so they NEVER cover the expressive face!
+        self.sh_l.rotation_euler = (-1.15, 0.72 + w, 0.0)
+        self.el_l.rotation_euler = (-0.65, 0, 0)
+        self.sh_r.rotation_euler = (-1.15, -0.72 - w, 0.0)
+        self.el_r.rotation_euler = (-0.65, 0, 0)
 
     def set_hold_phone(self):
         self.reset_rot()
