@@ -17,9 +17,14 @@ on:
         default: "16"
         type: string
       key_stills:
-        description: "Comma-separated shot IDs for fast QA (empty = all 20)"
+        description: "Comma-separated shot IDs (used only if num_stills=0)"
         required: false
-        default: "1,3,6,8,12,15,17,20"
+        default: ""
+        type: string
+      num_stills:
+        description: "Evenly-spread QA stills count across whole story (default 30!)"
+        required: false
+        default: "30"
         type: string
 
 jobs:
@@ -46,8 +51,9 @@ jobs:
           ENGINE: "CYCLES"
           SAMPLES: ${{ inputs.samples }}
           KEY_STILLS: ${{ inputs.key_stills }}
-          RES_W: "720"
-          RES_H: "1280"
+          NUM_STILLS: ${{ inputs.num_stills }}
+          RES_W: "540"
+          RES_H: "960"
           OUT_DIR: "out_blender"
         run: |
           /tmp/blender/blender --background --python-exit-code 1 --python blender_v2/render_perlintasan.py

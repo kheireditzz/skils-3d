@@ -502,17 +502,28 @@ def main():
     if MODE == 'STILLS':
         stills_dir = OUT_DIR / "stills"
         stills_dir.mkdir(parents=True, exist_ok=True)
+        num_stills = int(os.environ.get("NUM_STILLS", "0") or "0")
         key_env = os.environ.get("KEY_STILLS", "").strip()
-        only = {int(x) for x in key_env.split(",") if x.strip().isdigit()} if key_env else None
-        for sid, t0, t1, *_ in SHOTS:
-            if only and sid not in only:
-                continue
-            mid_f = max(1, min(TOTAL_FRAMES, int(round(((t0 + t1) * 0.5) * FPS)) + 1))
-            scene.frame_set(mid_f)
-            out_p = stills_dir / f"beat{sid:02d}.png"
-            scene.render.filepath = str(out_p)
-            bpy.ops.render.render(write_still=True)
-            print(f"STILL beat{sid:02d}.png @ frame {mid_f} ({(mid_f-1)/FPS:.2f}s)")
+        if num_stills > 0:
+            # Spread NUM_STILLS (default 30!) evenly across the full timeline + exact action beats!
+            frames = sorted({max(1, min(TOTAL_FRAMES, int(round(1 + (TOTAL_FRAMES - 1) * i / max(1, num_stills - 1))))) for i in range(num_stills)})
+            for idx, fnum in enumerate(frames, 1):
+                scene.frame_set(fnum)
+                out_p = stills_dir / f"still_{idx:02d}_f{fnum:04d}.png"
+                scene.render.filepath = str(out_p)
+                bpy.ops.render.render(write_still=True)
+                print(f"STILL {idx:02d}/{len(frames)} @ frame {fnum} ({(fnum-1)/FPS:.2f}s)")
+        else:
+            only = {int(x) for x in key_env.split(",") if x.strip().isdigit()} if key_env else None
+            for sid, t0, t1, *_ in SHOTS:
+                if only and sid not in only:
+                    continue
+                mid_f = max(1, min(TOTAL_FRAMES, int(round(((t0 + t1) * 0.5) * FPS)) + 1))
+                scene.frame_set(mid_f)
+                out_p = stills_dir / f"beat{sid:02d}.png"
+                scene.render.filepath = str(out_p)
+                bpy.ops.render.render(write_still=True)
+                print(f"STILL beat{sid:02d}.png @ frame {mid_f} ({(mid_f-1)/FPS:.2f}s)")
     elif MODE == 'PREVIEW':
         frames_dir = OUT_DIR / "frames"
         frames_dir.mkdir(parents=True, exist_ok=True)
