@@ -1,0 +1,111 @@
+name: Render Blender 4.2 FAST QUALITY (20x Parallel Matrix · 8 spp OIDN)
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Blender Python script path"
+        required: false
+        default: "blender_v2/render_perlintasan.py"
+        type: string
+      samples:
+        description: "Cycles samples per pixel (8 = fast clean OIDN, 16 = ultra)"
+        required: false
+        default: "8"
+        type: string
+      res_w:
+        description: "Render width (540 -> Lanczos 1080x1920 at mux)"
+        required: false
+        default: "540"
+        type: string
+      res_h:
+        description: "Render height (960 -> Lanczos 1080x1920 at mux)"
+        required: false
+        default: "960"
+        type: string
+      audio_script:
+        description: "Audio mixer script"
+        required: false
+        default: "scripts/make_kereta_audio.py"
+        type: string
+      out_name:
+        description: "Output MP4 filename"
+        required: false
+        default: "perlintasan_blender_fast_1080x1920.mp4"
+        type: string
+
+jobs:
+  render_chunks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender 4.2.3 LTS + Pillow (cached)
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y libxrender1 libxi6 libxkbcommon0 libgl1 libglu1-mesa libsm6 libxfixes3 libxxf86vm1 fonts-dejavu-core
+          curl -sSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/4.2/python/bin/python3.11 -m pip install -q pillow || true
+
+      - name: Render Fast Quality Chunk ${{ matrix.chunk }}/20
+        env:
+          MODE: "CHUNK"
+          ENGINE: "CYCLES"
+          SAMPLES: ${{ inputs.samples }}
+          MAX_BOUNCES: "3"
+          ADAPTIVE_THR: "0.08"
+          RES_W: ${{ inputs.res_w }}
+          RES_H: ${{ inputs.res_h }}
+          CHUNK_IDX: ${{ matrix.chunk }}
+          CHUNK_TOTAL: "20"
+          OUT_DIR: "out_blender"
+        run: |
+          /tmp/blender/blender --background --python-exit-code 1 --python ${{ inputs.script }}
+          ls out_blender/frames_c${{ matrix.chunk }}/*.png | wc -l
+
+      - name: Upload Chunk
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-chunk-${{ matrix.chunk }}
+          path: out_blender/frames_c${{ matrix.chunk }}/*.png
+          retention-days: 3
+
+  merge_final:
+    needs: render_chunks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download All 20 Chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fast-chunk-*
+          path: all_chunks
+          merge-multiple: true
+
+      - name: Install FFmpeg & Pillow
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg python3-pil
+
+      - name: Mix Audio (-14 LUFS) + Burn Lilita One + Ricks Face Glow 0.4
+        run: |
+          ls all_chunks/frame_*.png | wc -l
+          python3 ${{ inputs.audio_script }}
+          ffmpeg -y -loglevel error -i out_render/audio_raw.wav -af "loudnorm=I=-14:TP=-2.0:LRA=7" -ar 48000 -ac 2 out_render/audio_master.wav
+          python3 scripts/burn_subs_and_mux.py all_chunks out_render/audio_master.wav out_render/${{ inputs.out_name }}
+          ls -lh out_render/${{ inputs.out_name }}
+
+      - name: Upload Final Fast Quality MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-fast-quality-final
+          path: out_render/${{ inputs.out_name }}
+          retention-days: 14
