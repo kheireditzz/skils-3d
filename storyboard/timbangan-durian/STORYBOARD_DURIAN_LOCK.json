@@ -1,0 +1,203 @@
+{
+  "schema": "skils3d.storyboard_lock.v1",
+  "project": "timbangan-durian",
+  "title": "Kenapa Timbangan Durian Ini Selalu Lebih Berat 4 Ons",
+  "durationSec": 10.0,
+  "fps": 30,
+  "resolution": [1080, 1920],
+  "rule": "1:1 LOCK — Kamera, blocking, ekspresi, props, FX 3D, caption, dan SFX di video Three.js final WAJIB identik dengan JSON ini.",
+  "characterStyle": {
+    "renderer": "plump-2d-berisi",
+    "outlineHex": "#261B17",
+    "castSheet": "storyboard_durian_10s.png",
+    "specDoc": "../KARAKTER_2D_BERISI_DAN_DUNIA_REALISTIS.md"
+  },
+  "shots": [
+    {
+      "id": 1,
+      "t0": 0.0,
+      "t1": 1.7,
+      "set": "LapakDurian",
+      "light": "GOLDEN_AERIAL",
+      "camera": {
+        "move": "fast_pull_back",
+        "posStart": [0.35, 1.32, 1.95],
+        "posEnd": [0.12, 1.54, 3.65],
+        "lookStart": [0.22, 1.02, -0.35],
+        "lookEnd": [0.05, 1.28, -0.60],
+        "fov": 42,
+        "rollDegStart": 3.0,
+        "rollDegEnd": 1.0,
+        "dofAperture": 0.00018
+      },
+      "actors": [
+        { "id": "hendra", "pos": [-0.36, 0.0, -0.58], "expr": "sly", "armR": "hold_durian", "look": 0.6 }
+      ],
+      "props3D": ["meja_lapak_kayu", "timbangan_duduk_2_4kg", "durian_berduri_kecil", "keranjang_bambu_durian", "bohlam_gantung", "papan_jujur_1998"],
+      "fx3D": ["jarum_loncat_spring", "debu_cahaya_golden"],
+      "motionLayers": ["A", "B", "E", "F", "G"],
+      "narration": "Durian sekecil ini kok jarumnya langsung loncat dua koma empat kilo?",
+      "caption": { "text": "2,4 KILO?!", "accent": true, "yPct": 74 },
+      "sfx": [
+        { "at": 0.0, "type": "whoosh_fast_in", "db": -12 },
+        { "at": 0.65, "type": "scale_spring_boing", "db": -11 }
+      ]
+    },
+    {
+      "id": 2,
+      "t0": 1.7,
+      "t1": 3.4,
+      "set": "LapakDurian",
+      "light": "GOLDEN_AERIAL",
+      "camera": {
+        "move": "orbit_right",
+        "posStart": [-0.72, 1.54, 4.05],
+        "posEnd": [0.48, 1.56, 3.92],
+        "lookStart": [0.0, 1.32, -0.50],
+        "lookEnd": [0.0, 1.32, -0.50],
+        "fov": 44,
+        "rollDegStart": -1.0,
+        "rollDegEnd": 1.0,
+        "dofAperture": 0.00014
+      },
+      "actors": [
+        { "id": "slamet", "pos": [-1.05, 0.0, -0.45], "expr": "laugh", "armR": "point" },
+        { "id": "ningsih", "pos": [0.0, 0.0, -0.42], "expr": "stern", "armL": "hold_bag", "armR": "cross" },
+        { "id": "hendra", "pos": [1.05, 0.0, -0.52], "expr": "grin", "armL": "hip" }
+      ],
+      "props3D": ["meja_lapak_kayu", "timbangan_duduk_2_4kg", "keranjang_bambu_durian", "papan_jujur_1998"],
+      "fx3D": ["awan_gerak", "lalat_3d_kecil"],
+      "motionLayers": ["A", "B", "D", "F", "G"],
+      "narration": "Semua ketawa: ‘Ah, perasaannya Ibu aja!’",
+      "caption": { "text": "perasaan aja!", "accent": false, "yPct": 74 },
+      "sfx": [
+        { "at": 1.72, "type": "whoosh_soft", "db": -14 },
+        { "at": 2.05, "type": "crowd_laugh", "db": -12 }
+      ]
+    },
+    {
+      "id": 3,
+      "t0": 3.4,
+      "t1": 5.0,
+      "set": "LapakDurian",
+      "light": "DAY_CLEAR",
+      "camera": {
+        "move": "push_in_tight_cu",
+        "posStart": [0.10, 1.54, 2.75],
+        "posEnd": [0.14, 1.52, 2.22],
+        "lookStart": [0.06, 1.46, -0.48],
+        "lookEnd": [0.10, 1.46, -0.48],
+        "fov": 36,
+        "rollDegStart": 0.0,
+        "rollDegEnd": -1.5,
+        "dofAperture": 0.00028
+      },
+      "actors": [
+        { "id": "ningsih", "pos": [0.0, 0.0, -0.48], "expr": "smirk", "armR": "hold_up_key" }
+      ],
+      "props3D": ["kunci_besi_mengilap"],
+      "fx3D": ["key_metallic_glint"],
+      "motionLayers": ["A", "B", "C", "F", "G"],
+      "narration": "Bu Ningsih tenang… lalu ngeluarin satu kunci besi.",
+      "caption": { "text": "KUNCI BESI", "accent": true, "yPct": 74 },
+      "sfx": [
+        { "at": 3.35, "type": "music_dip_silence", "db": -40 },
+        { "at": 3.65, "type": "metal_key_cling", "db": -11 }
+      ]
+    },
+    {
+      "id": 4,
+      "t0": 5.0,
+      "t1": 6.8,
+      "set": "LapakDurian_ScaleMacro",
+      "light": "DAY_CLEAR",
+      "camera": {
+        "move": "side_macro_tilt_up",
+        "posStart": [0.0, 0.88, 1.65],
+        "posEnd": [0.05, 1.02, 1.38],
+        "lookStart": [0.0, 1.08, 0.0],
+        "lookEnd": [0.0, 1.12, 0.0],
+        "fov": 34,
+        "rollDegStart": -1.0,
+        "rollDegEnd": 1.0,
+        "dofAperture": 0.0
+      },
+      "actors": [],
+      "props3D": ["piringan_baja_bawah", "magnet_neodymium_hitam", "kunci_besi_menempel", "dial_scale_plus_4_ons"],
+      "fx3D": ["magnetic_snap_spark", "shock_ring_3d"],
+      "motionLayers": ["A", "E", "F", "G"],
+      "evidenceCardPill": "BUKTI: MAGNET +4 ONS",
+      "narration": "Begitu ditempel di bawah piringan—nempel magnet empat ons!",
+      "caption": { "text": "MAGNET +4 ONS!", "accent": true, "yPct": 74 },
+      "sfx": [
+        { "at": 5.35, "type": "magnet_metal_clank", "db": -9 },
+        { "at": 5.70, "type": "reveal_bell_chime", "db": -12 }
+      ]
+    },
+    {
+      "id": 5,
+      "t0": 6.8,
+      "t1": 8.4,
+      "set": "LapakDurian",
+      "light": "DAY_CLEAR",
+      "camera": {
+        "move": "whip_pan_to_drift",
+        "posStart": [-0.36, 1.54, 3.68],
+        "posEnd": [0.0, 1.52, 3.25],
+        "lookStart": [0.0, 1.36, -0.52],
+        "lookEnd": [0.0, 1.36, -0.52],
+        "fov": 39,
+        "rollDegStart": 2.4,
+        "rollDegEnd": 0.5,
+        "dofAperture": 0.00020
+      },
+      "actors": [
+        { "id": "slamet", "pos": [-1.02, 0.0, -0.45], "expr": "shock", "armL": "up" },
+        { "id": "hendra", "pos": [0.0, 0.0, -0.55], "expr": "nervous" },
+        { "id": "arif", "pos": [1.02, 0.0, -0.45], "expr": "angry", "armL": "point" }
+      ],
+      "props3D": ["meja_lapak_kayu", "timbangan_duduk_2_4kg", "clipboard_metrologi"],
+      "fx3D": ["sweatdrop_3d_glossy", "tanda_seru_3d"],
+      "motionLayers": ["A", "B", "D", "E", "F"],
+      "narration": "Lapak langsung hening, Bang Hendra beku keringat dingin.",
+      "caption": { "text": "beku total.", "accent": false, "yPct": 74 },
+      "sfx": [
+        { "at": 6.82, "type": "low_drama_sting", "db": -10 },
+        { "at": 7.42, "type": "sweatdrop_plink", "db": -13 }
+      ]
+    },
+    {
+      "id": 6,
+      "t0": 8.4,
+      "t1": 10.0,
+      "set": "LapakDurian",
+      "light": "GOLDEN_AERIAL",
+      "camera": {
+        "move": "pull_back_wide_spectacle",
+        "posStart": [0.10, 1.56, 3.62],
+        "posEnd": [0.0, 1.72, 5.15],
+        "lookStart": [0.0, 1.38, -0.55],
+        "lookEnd": [0.0, 1.48, -0.60],
+        "fov": 45,
+        "rollDegStart": 0.0,
+        "rollDegEnd": 1.6,
+        "dofAperture": 0.00010
+      },
+      "actors": [
+        { "id": "hendra", "pos": [-1.22, 0.0, -0.58], "expr": "nervous", "armL": "mouth", "armR": "mouth" },
+        { "id": "ningsih", "pos": [-0.08, 0.0, -0.42], "expr": "beam", "armR": "hold_durian_2kg" },
+        { "id": "arif", "pos": [0.92, 0.0, -0.52], "expr": "smirk", "armL": "seal_sticker" },
+        { "id": "slamet", "pos": [1.58, 0.0, -0.55], "expr": "grin", "armL": "wave" }
+      ],
+      "props3D": ["meja_lapak_kayu", "timbangan_segel_ditera_ulang", "durian_2_0kg", "bohlam_gantung", "papan_jujur_1998"],
+      "fx3D": ["golden_face_glow_rim", "sun_beam_dust"],
+      "motionLayers": ["A", "B", "D", "F", "G"],
+      "narration": "Tepat di bawah papan: ‘Timbangan Jujur Sejak 1998’.",
+      "caption": { "text": "JUJUR SEJAK 1998!", "accent": true, "yPct": 74 },
+      "sfx": [
+        { "at": 8.45, "type": "warm_ironic_chime", "db": -12 },
+        { "at": 9.95, "type": "clean_tail_cut", "db": -20 }
+      ]
+    }
+  ]
+}

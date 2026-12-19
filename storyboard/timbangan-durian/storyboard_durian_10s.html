@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>STORYBOARD 10 DETIK — Timbangan Durian</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1620px; background: #0E131B; color: #F5F7FB;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    padding: 24px 28px 28px;
+  }
+  .head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 2px solid rgba(255,255,255,0.12); padding-bottom: 12px; margin-bottom: 16px;
+  }
+  .title { font-size: 27px; font-weight: 900; }
+  .title span { color: #FFBE3D; }
+  .sub { font-size: 13px; color: #9DA8BE; margin-top: 3px; font-weight: 600; }
+  .badges { display: flex; gap: 8px; flex-shrink: 0; }
+  .badge { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 99px; padding: 6px 12px; font-size: 11px; font-weight: 800; }
+  .badge.gold { background: #FFBE3D; color: #161920; border-color: transparent; }
+
+  .cast-box {
+    background: #171D28; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px;
+    padding: 12px 16px 10px; margin-bottom: 16px;
+  }
+  .sec { font-size: 11px; font-weight: 900; letter-spacing: 0.08em; color: #FFBE3D; margin-bottom: 8px; }
+  #cast-cv { display: block; width: 100%; border-radius: 12px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card {
+    background: #171D28; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .card canvas { display: block; width: 100%; aspect-ratio: 9 / 10.2; }
+  .info { padding: 10px 13px 12px; display: flex; flex-direction: column; gap: 5px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .tm { background: #FFBE3D; color: #16181D; font-size: 10.5px; font-weight: 900; padding: 2px 8px; border-radius: 99px; }
+  .cam { font-size: 10.5px; font-weight: 800; color: #7AD3FF; }
+  .lay { font-size: 10px; font-weight: 800; color: #96E08E; }
+  .vo { font-size: 12.5px; font-weight: 700; line-height: 1.3; color: #F5F7FB; }
+  .sfx { font-size: 10.5px; color: #9AA5B8; font-style: italic; }
+
+  .foot {
+    margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.10); padding-top: 10px;
+    display: flex; justify-content: space-between; font-size: 11.5px; color: #8A95AC; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <div class="title">STORYBOARD 10 DETIK · <span>KENAPA TIMBANGAN DURIAN INI LEBIH BERAT 4 ONS?</span></div>
+      <div class="sub">Training Video Cerita #1 — Karakter 2D Gemuk &amp; Berisi · Kunci Kamera 1:1 (STORYBOARD_DURIAN_LOCK.json) · 8 Tahap Realistis</div>
+    </div>
+    <div class="badges">
+      <div class="badge gold">6 SHOT / 10.0s</div>
+      <div class="badge">Avg 1.67s/shot ✓</div>
+      <div class="badge">1:1 LOCK JSON</div>
+      <div class="badge">9:16 VERTICAL</div>
+    </div>
+  </div>
+
+  <div class="cast-box">
+    <div class="sec">CAST DESIGN SHEET BARU — 4 KARAKTER 2D GEMUK &amp; BERISI (SETUJUI SEBELUM MASUK 3D)</div>
+    <canvas id="cast-cv" width="1532" height="240"></canvas>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="foot">
+    <div>File kontrak 1:1: STORYBOARD_DURIAN_LOCK.json · Naskah &amp; 8 Tahap: SCRIPT_DURIAN_10S.md</div>
+    <div>Gate sebelum render video: OK Dev → 8 Tahap Realistis + Audit 3 Hal Palsu → qa_motion.py PASS → -14 LUFS</div>
+  </div>
+
+<script>
+const INK = '#261B17';
+function mix(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const r = Math.round(((pa >> 16) & 255) * (1 - t) + ((pb >> 16) & 255) * t);
+  const g = Math.round(((pa >> 8) & 255) * (1 - t) + ((pb >> 8) & 255) * t);
+  const bl = Math.round((pa & 255) * (1 - t) + (pb & 255) * t);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1)}`;
+}
+
+// Plump 2D Character Renderer (rounded arms w/ thumb hands, sturdy legs/shoes, volume belly!)
+function drawArm(g, sx, sy, ex, ey, sleeve, skin, side = 1) {
+  const mx = (sx + ex) / 2 + side * 16, my = (sy + ey) / 2 + 8;
+  const ang = Math.atan2(ey - my, ex - mx);
+  const stroke = (w) => { g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(mx, my, ex, ey); g.lineCap='round'; g.lineWidth=w; g.stroke(); };
+  g.strokeStyle = INK; stroke(34);
+  g.strokeStyle = skin; stroke(23);
+  const t = 0.45;
+  const slx = (1-t)*(1-t)*sx + 2*(1-t)*t*mx + t*t*ex, sly = (1-t)*(1-t)*sy + 2*(1-t)*t*my + t*t*ey;
+  g.strokeStyle = INK; g.beginPath(); g.moveTo(sx, sy); g.lineTo(slx, sly); g.lineWidth=40; g.stroke();
+  g.strokeStyle = sleeve; g.beginPath(); g.moveTo(sx, sy); g.lineTo(slx, sly); g.lineWidth=28; g.stroke();
+  g.save(); g.translate(ex, ey); g.rotate(ang);
+  g.fillStyle = skin; g.strokeStyle = INK; g.lineWidth = 4.6;
+  g.beginPath(); g.ellipse(5, 0, 14, 11.5, 0, 0, Math.PI*2); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(2, side*-10, 7, 5, side*-0.5, 0, Math.PI*2); g.fill(); g.stroke();
+  g.restore();
+}
+
+function drawLeg(g, lx, hipY, footY, pants, shoe, sole, side) {
+  const dx = side * 3;
+  g.beginPath(); g.moveTo(lx-18, hipY); g.quadraticCurveTo(lx-20, (hipY+footY)/2, lx-13+dx, footY-11);
+  g.lineTo(lx+13+dx, footY-11); g.quadraticCurveTo(lx+20, (hipY+footY)/2, lx+18, hipY); g.closePath();
+  g.fillStyle = pants; g.fill(); g.strokeStyle = INK; g.lineWidth = 5.5; g.stroke();
+  const sx = lx + dx + side * 5;
+  g.beginPath(); g.moveTo(sx-18, footY-3); g.quadraticCurveTo(sx-16, footY-20, sx+2, footY-18);
+  g.quadraticCurveTo(sx+24, footY-17, sx+26, footY-3); g.lineTo(sx+26, footY+4); g.lineTo(sx-18, footY+4); g.closePath();
+  g.fillStyle = shoe; g.fill(); g.stroke();
+  g.fillStyle = sole; g.beginPath(); g.roundRect(sx-19, footY-2, 46, 8, 3.5); g.fill(); g.lineWidth=3.5; g.stroke();
+}
+
+function drawPlump(g, cfg, cx, footY, sc = 0.5, opts = {}) {
+  g.save(); g.translate(cx, footY); g.scale(sc, sc);
+  const skin = cfg.skin || '#F3DDC4', expr = opts.expr || 'smile', headY = -352;
+  const ao = g.createRadialGradient(0, 4, 8, 0, 4, 88);
+  ao.addColorStop(0, 'rgba(0,0,0,0.32)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = ao; g.beginPath(); g.ellipse(0, 6, 88, 16, 0, 0, Math.PI*2); g.fill();
+
+  drawLeg(g, -32, -132, 0, cfg.pants, cfg.shoe, cfg.sole || '#EDEAE2', -1);
+  drawLeg(g, 32, -132, 0, cfg.pants, cfg.shoe, cfg.sole || '#EDEAE2', 1);
+  const lh = opts.lh || [-102, -172], rh = opts.rh || [102, -182];
+  drawArm(g, -74, -256, lh[0], lh[1], cfg.top, skin, -1);
+
+  const bp = () => {
+    g.beginPath(); g.moveTo(-64, -282);
+    g.bezierCurveTo(-90, -256, -102, -166, -82, -120);
+    g.quadraticCurveTo(0, -94, 82, -120);
+    g.bezierCurveTo(102, -166, 90, -256, 64, -282);
+    g.quadraticCurveTo(0, -300, -64, -282); g.closePath();
+  };
+  g.save(); bp(); g.clip();
+  g.fillStyle = cfg.top; g.fillRect(-120, -315, 240, 230);
+  if (cfg.pat) cfg.pat(g);
+  const vg = g.createRadialGradient(-30, -240, 14, 0, -188, 134);
+  vg.addColorStop(0, 'rgba(255,255,255,0.20)'); vg.addColorStop(0.55, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.26)');
+  g.fillStyle = vg; g.fillRect(-120, -315, 240, 230);
+  g.restore(); bp(); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
+
+  if (cfg.id) {
+    g.strokeStyle = cfg.lc; g.lineWidth = 6; g.beginPath(); g.moveTo(-28,-284); g.lineTo(0,-226); g.lineTo(28,-284); g.stroke();
+    g.fillStyle='#FFF'; g.strokeStyle=INK; g.lineWidth=3; g.beginPath(); g.roundRect(-24,-228,48,50,5); g.fill(); g.stroke();
+    g.fillStyle=cfg.lc; g.fillRect(-22,-226,44,10);
+    g.fillStyle=INK; g.font='900 8.5px sans-serif'; g.textAlign='center'; g.fillText(cfg.id, 0, -190);
+  }
+  drawArm(g, 74, -256, rh[0], rh[1], cfg.top, skin, 1);
+
+  if (cfg.hijab) {
+    g.fillStyle = cfg.hijab; g.strokeStyle = INK; g.lineWidth = 8.5;
+    g.beginPath(); g.ellipse(0, headY+12, 110, 108, 0, 0, Math.PI*2); g.fill(); g.stroke();
+  }
+  const hp = () => { g.beginPath(); g.ellipse(0, headY, 92, 80, 0, 0, Math.PI*2); };
+  g.save(); hp(); g.clip();
+  const hg = g.createRadialGradient(-24, headY-22, 12, 0, headY+8, 110);
+  hg.addColorStop(0, mix(skin, '#FFFFFF', 0.24)); hg.addColorStop(0.66, skin); hg.addColorStop(1, mix(skin, '#8A5E42', 0.22));
+  g.fillStyle = hg; g.fillRect(-110, headY-100, 220, 200);
+  g.fillStyle = 'rgba(232,120,102,0.16)';
+  g.beginPath(); g.ellipse(-52, headY+16, 16, 9, 0, 0, Math.PI*2); g.fill();
+  g.beginPath(); g.ellipse(52, headY+16, 16, 9, 0, 0, Math.PI*2); g.fill();
+  if (!cfg.hijab) {
+    g.fillStyle = cfg.hair || '#2B1F1A';
+    g.beginPath(); g.ellipse(0, headY-68, 98, 44, 0, 0, Math.PI*2); g.fill();
+    g.fillRect(-94, headY-58, 15, 42); g.fillRect(79, headY-58, 15, 42);
+  }
+  g.restore(); hp(); g.strokeStyle = INK; g.lineWidth = 9.5; g.stroke();
+
+  g.strokeStyle = INK; g.lineWidth = 5.5;
+  if (cfg.hat === 'cap_brown') {
+    g.fillStyle = '#7C5333'; g.beginPath(); g.arc(0, headY-56, 82, Math.PI, Math.PI*2); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#5E3D23'; g.beginPath(); g.ellipse(22, headY-54, 76, 14, -0.05, 0, Math.PI*2); g.fill(); g.stroke();
+  } else if (cfg.hat === 'helmet_w' || cfg.hat === 'helmet_o') {
+    g.fillStyle = cfg.hat === 'helmet_w' ? '#F3F5F8' : '#F28B25';
+    g.beginPath(); g.arc(0, headY-56, 84, Math.PI, Math.PI*2); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.roundRect(-98, headY-62, 196, 14, 7); g.fill(); g.stroke();
+  }
+
+  // Face (16-expression subset)
+  const ey = headY - 4, my = headY + 32;
+  g.fillStyle = INK; g.strokeStyle = INK; g.lineCap = 'round';
+  for (const s of [-1, 1]) {
+    if (expr === 'shock' || expr === 'nervous') {
+      g.fillStyle = '#FFF'; g.lineWidth = 5; g.beginPath(); g.arc(s*32, ey, 19, 0, Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = INK; g.beginPath(); g.arc(s*32, ey, 4.5, 0, Math.PI*2); g.fill();
+    } else if (expr === 'laugh') {
+      g.lineWidth = 6.5; g.beginPath(); g.moveTo(s*20, ey-7); g.lineTo(s*44, ey); g.lineTo(s*20, ey+7); g.stroke();
+    } else if (expr === 'smirk' || expr === 'sly' || expr === 'stern') {
+      g.beginPath(); g.ellipse(s*32, ey+2, 8.5, 7, 0, 0, Math.PI); g.fill();
+      g.lineWidth = 6; g.beginPath(); g.moveTo(s*32-13, ey-1); g.lineTo(s*32+13, ey-1); g.stroke();
+    } else {
+      g.beginPath(); g.ellipse(s*32, ey, 8.5, 11.5, 0, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#FFF'; g.beginPath(); g.arc(s*32-2, ey-3, 2.5, 0, Math.PI*2); g.fill(); g.fillStyle = INK;
+    }
+    g.lineWidth = 6;
+    g.beginPath();
+    if (expr === 'angry') { g.moveTo(s*16, ey-20); g.lineTo(s*48, ey-34); }
+    else if (expr === 'nervous') { g.moveTo(s*16, ey-32); g.lineTo(s*48, ey-22); }
+    else { g.moveTo(s*32-14, ey-25); g.quadraticCurveTo(s*32, ey-34, s*32+14, ey-25); }
+    g.stroke();
+  }
+  if (cfg.mustache) {
+    g.fillStyle = '#251B16'; g.beginPath(); g.moveTo(0,my-16); g.quadraticCurveTo(-20,my-25,-32,my-7);
+    g.quadraticCurveTo(-16,my-9,0,my-12); g.quadraticCurveTo(16,my-9,32,my-7); g.quadraticCurveTo(20,my-25,0,my-16); g.fill();
+  }
+  if (expr === 'grin' || expr === 'laugh' || expr === 'beam' || expr === 'sly') {
+    g.fillStyle = INK; g.beginPath(); g.moveTo(-32,my-5); g.lineTo(32,my-5);
+    g.quadraticCurveTo(28,my+22,0,my+22); g.quadraticCurveTo(-28,my+22,-32,my-5); g.fill();
+    g.fillStyle = '#FFF'; g.fillRect(-25,my-2,50,10);
+  } else if (expr === 'nervous' || expr === 'shock') {
+    g.lineWidth = 5; g.beginPath(); g.moveTo(-20, my+6); g.lineTo(20, my+6); g.stroke();
+  } else if (expr === 'angry' || expr === 'stern') {
+    g.lineWidth = 5.5; g.beginPath(); g.arc(0, my+18, 20, 1.2*Math.PI, 1.8*Math.PI); g.stroke();
+  } else {
+    g.lineWidth = 5; g.beginPath(); g.moveTo(-14, my+2); g.quadraticCurveTo(6, my+8, 20, my-4); g.stroke();
+  }
+  if (opts.sweat) {
+    g.fillStyle = '#6BD4FF'; g.strokeStyle = INK; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(64, headY-58); g.bezierCurveTo(80, headY-34, 80, headY-12, 64, headY-12);
+    g.bezierCurveTo(48, headY-12, 48, headY-34, 64, headY-58); g.fill(); g.stroke();
+  }
+  g.restore();
+}
+
+const CAST = {
+  hendra: {
+    name: 'BANG HENDRA (Antagonis)', role: 'Pedagang Durian · Apron',
+    top: '#6E8540', pants: '#2F3640', shoe: '#2B2522', hat: 'cap_brown', mustache: true,
+    pat(g){ g.fillStyle='#244E82'; g.fillRect(-68,-238,136,140); g.fillRect(-48,-288,14,54); g.fillRect(34,-288,14,54); }
+  },
+  ningsih: {
+    name: 'BU NINGSIH (Protagonis)', role: 'Ibu Warga · Kerudung Sage',
+    top: '#D97B6C', hijab: '#6C8B74', pants: '#454B57', shoe: '#A1886E',
+    pat(g){ g.fillStyle='#FCE8DE'; for(let y=-260;y<-120;y+=30) for(let x=-70;x<70;x+=34){ g.beginPath(); g.arc(x,y,4.5,0,Math.PI*2); g.fill(); } }
+  },
+  slamet: {
+    name: 'PAK SLAMET (Saksi)', role: 'Mandor · Flanel + Helm',
+    top: '#8A2D24', pants: '#343A46', shoe: '#262322', hat: 'helmet_w', mustache: true,
+    pat(g){ g.fillStyle='rgba(32,14,12,0.5)'; for(let x=-90;x<90;x+=26) g.fillRect(x,-290,8,190); for(let y=-280;y<-100;y+=26) g.fillRect(-95,y,190,8); }
+  },
+  arif: {
+    name: 'MAS ARIF (Metrologi)', role: 'Pengawas Tera · Rompi',
+    top: '#4E5D6D', pants: '#2C3440', shoe: '#473022', hat: 'helmet_o', id: 'METRO', lc: '#E66E24',
+    pat(g){ g.fillStyle='#EC6E22'; g.fillRect(-70,-290,140,200); g.fillStyle='#EEF4F7'; g.fillRect(-85,-200,170,13); g.fillRect(-85,-168,170,13); }
+  },
+};
+
+// Cast Sheet Canvas
+const ccv = document.getElementById('cast-cv').getContext('2d');
+const cbg = ccv.createLinearGradient(0, 0, 1532, 0);
+cbg.addColorStop(0, '#F5EFE2'); cbg.addColorStop(1, '#E5D8BF');
+ccv.fillStyle = cbg; ccv.fillRect(0, 0, 1532, 240);
+ccv.fillStyle = '#CCBFA2'; ccv.fillRect(0, 192, 1532, 48);
+['hendra','ningsih','slamet','arif'].forEach((k, i) => {
+  const x = 195 + i * 380;
+  drawPlump(ccv, CAST[k], x, 190, 0.37, { expr: i === 0 ? 'sly' : i === 1 ? 'smirk' : i === 2 ? 'laugh' : 'smile' });
+  ccv.fillStyle = '#241B17'; ccv.font = '900 14px sans-serif'; ccv.textAlign = 'center';
+  ccv.fillText(CAST[k].name, x, 214);
+  ccv.fillStyle = '#6A533D'; ccv.font = '700 11.5px sans-serif';
+  ccv.fillText(CAST[k].role, x, 230);
+});
+
+// Helper: Lapak Durian BG
+function drawLapakBg(g, w, h, golden = true) {
+  const sky = g.createLinearGradient(0, 0, 0, h * 0.56);
+  if (golden) { sky.addColorStop(0, '#4E82C9'); sky.addColorStop(1, '#F8C991'); }
+  else { sky.addColorStop(0, '#3E84DC'); sky.addColorStop(1, '#CDE5FB'); }
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  // Distant ruko silhouettes w/ aerial haze
+  g.fillStyle = golden ? 'rgba(220,165,120,0.72)' : 'rgba(182,202,222,0.85)';
+  g.fillRect(w*0.04, h*0.18, w*0.28, h*0.38);
+  g.fillRect(w*0.36, h*0.15, w*0.30, h*0.41);
+  g.fillRect(w*0.70, h*0.20, w*0.26, h*0.36);
+  // Overhead warm tarp + hanging bulb
+  g.fillStyle = '#26538A'; g.fillRect(0, 0, w, h*0.14);
+  g.fillStyle = '#1E3C7A'; g.strokeStyle = '#FFBD38'; g.lineWidth = 4;
+  g.fillRect(w*0.11, h*0.03, w*0.78, 42); g.strokeRect(w*0.11, h*0.03, w*0.78, 42);
+  g.fillStyle = '#FFF'; g.font = '900 15px sans-serif'; g.textAlign = 'center';
+  g.fillText('TIMBANGAN JUJUR SEJAK 1998', w*0.5, h*0.03 + 26);
+  // Glowing bulb
+  const bg = g.createRadialGradient(w*0.5, h*0.17, 4, w*0.5, h*0.17, 68);
+  bg.addColorStop(0, 'rgba(255,235,165,0.85)'); bg.addColorStop(1, 'rgba(255,235,165,0)');
+  g.fillStyle = bg; g.fillRect(0, h*0.08, w, 140);
+  g.fillStyle = '#FFF3B8'; g.beginPath(); g.arc(w*0.5, h*0.17, 10, 0, Math.PI*2); g.fill();
+  // Asphalt street ground
+  g.fillStyle = '#3F444C'; g.fillRect(0, h*0.64, w, h*0.36);
+}
+
+function drawDurian(g, x, y, r = 24) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = '#7E8F38'; g.strokeStyle = INK; g.lineWidth = 3.5;
+  g.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const rad = i % 2 === 0 ? r * 1.15 : r * 0.85;
+    if (i === 0) g.moveTo(Math.cos(a)*rad, Math.sin(a)*rad);
+    else g.lineTo(Math.cos(a)*rad, Math.sin(a)*rad);
+  }
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#5C4425'; g.fillRect(-3, -r*1.25, 6, 12);
+  g.restore();
+}
+
+function drawScale(g, x, y, sc = 1, label = '2.4 KG', seal = false) {
+  g.save(); g.translate(x, y); g.scale(sc, sc);
+  // Pan top
+  g.fillStyle = '#C8CFD8'; g.strokeStyle = INK; g.lineWidth = 3.5;
+  g.fillRect(-46, -68, 92, 10); g.strokeRect(-46, -68, 92, 10);
+  g.fillRect(-10, -58, 20, 14);
+  // Classic green dial body
+  g.fillStyle = '#2D7B59'; g.beginPath(); g.roundRect(-42, -46, 84, 62, 10); g.fill(); g.stroke();
+  g.fillStyle = '#F8F8F4'; g.beginPath(); g.arc(0, -16, 26, 0, Math.PI*2); g.fill(); g.stroke();
+  // Red needle tilted
+  g.strokeStyle = '#D93025'; g.lineWidth = 3.5;
+  g.beginPath(); g.moveTo(0, -16); g.lineTo(14, -34); g.stroke();
+  g.fillStyle = '#1E293B'; g.font = '900 11px sans-serif'; g.textAlign = 'center';
+  g.fillText(label, 0, 2);
+  if (seal) {
+    g.fillStyle = '#FFE14D'; g.fillRect(-30, 8, 60, 14);
+    g.fillStyle = '#16181D'; g.font = '900 8px sans-serif'; g.fillText('DITERA ULANG', 0, 18);
+  }
+  g.restore();
+}
+
+function drawTable(g, w, h, yRatio = 0.65) {
+  const y = h * yRatio;
+  g.fillStyle = '#9E6636'; g.strokeStyle = INK; g.lineWidth = 4;
+  g.fillRect(0, y, w, h * 0.14); g.strokeRect(-2, y, w+4, h*0.14);
+  g.strokeStyle = '#3B2212'; g.lineWidth = 2.5;
+  for (let sy = y + 18; sy < y + h * 0.14; sy += 18) { g.beginPath(); g.moveTo(0, sy); g.lineTo(w, sy); g.stroke(); }
+}
+
+function drawCaption(g, w, h, text, accent = false) {
+  g.save(); g.font = '900 36px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = '#141210';
+  g.strokeText(text, w/2, h*0.79);
+  g.fillStyle = accent ? '#FFE14D' : '#FFF';
+  g.fillText(text, w/2, h*0.79); g.restore();
+}
+
+const SHOTS = [
+  {
+    id: 1, tm: '0.0–1.7 s', cam: 'FAST PULL-BACK + ROLL 3°', lay: 'A + B + E + F + G',
+    vo: '"Durian sekecil ini kok jarumnya langsung loncat dua koma empat kilo?"',
+    sfx: 'SFX: whoosh in + scale spring BOING',
+    draw(g, w, h) {
+      drawLapakBg(g, w, h, true);
+      drawPlump(g, CAST.hendra, w*0.36, h*0.74, 0.56, { expr: 'sly', rh: [108, -220] });
+      drawTable(g, w, h, 0.64);
+      drawScale(g, w*0.64, h*0.64, 1.45, '2.4 KG');
+      drawDurian(g, w*0.64, h*0.50, 26);
+      drawCaption(g, w, h, '2,4 KILO?!', true);
+    }
+  },
+  {
+    id: 2, tm: '1.7–3.4 s', cam: 'ORBIT RIGHT (3+ CAST)', lay: 'A + B + D + F + G',
+    vo: '"Semua ketawa: ‘Ah, perasaannya Ibu aja!’"',
+    sfx: 'SFX: camera glide whoosh + crowd laugh',
+    draw(g, w, h) {
+      drawLapakBg(g, w, h, true);
+      drawPlump(g, CAST.slamet, w*0.20, h*0.74, 0.45, { expr: 'laugh', rh: [104, -226] });
+      drawPlump(g, CAST.hendra, w*0.80, h*0.74, 0.45, { expr: 'grin' });
+      drawPlump(g, CAST.ningsih, w*0.50, h*0.76, 0.48, { expr: 'stern' });
+      drawTable(g, w, h, 0.68);
+      drawScale(g, w*0.50, h*0.67, 0.9, '2.4 KG');
+      drawCaption(g, w, h, 'perasaan aja!');
+    }
+  },
+  {
+    id: 3, tm: '3.4–5.0 s', cam: 'PUSH-IN TIGHT CU', lay: 'A + B + C + F + G',
+    vo: '"Bu Ningsih tenang… lalu ngeluarin satu kunci besi."',
+    sfx: 'SFX: music dip → metal key cling',
+    draw(g, w, h) {
+      drawLapakBg(g, w, h, false);
+      g.fillStyle = 'rgba(200,224,250,0.44)'; g.fillRect(0, 0, w, h);
+      drawPlump(g, CAST.ningsih, w*0.44, h*1.08, 0.92, { expr: 'smirk', rh: [110, -295] });
+      // Shiny steel key raised
+      g.save(); g.translate(w*0.75, h*0.42); g.rotate(-0.35);
+      g.fillStyle = '#CBD5E1'; g.strokeStyle = INK; g.lineWidth = 4;
+      g.beginPath(); g.arc(0, -28, 22, 0, Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = '#7AA8D8'; g.beginPath(); g.arc(0, -28, 9, 0, Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = '#CBD5E1'; g.fillRect(-7, -8, 14, 72); g.strokeRect(-7, -8, 14, 72);
+      g.fillRect(7, 36, 16, 10); g.fillRect(7, 50, 12, 10);
+      g.restore();
+      drawCaption(g, w, h, 'KUNCI BESI', true);
+    }
+  },
+  {
+    id: 4, tm: '5.0–6.8 s', cam: 'SIDE MACRO TILT (PROOF)', lay: 'A + E + F + G',
+    vo: '"Begitu ditempel di bawah piringan—nempel magnet empat ons!"',
+    sfx: 'SFX: magnet CLANK + reveal chime',
+    draw(g, w, h) {
+      g.fillStyle = '#252F3E'; g.fillRect(0, 0, w, h);
+      // Top pill
+      g.fillStyle = '#141923'; g.beginPath(); g.roundRect(w*0.14, h*0.06, w*0.72, 42, 99); g.fill();
+      g.fillStyle = '#FFE14D'; g.font = '900 17px sans-serif'; g.textAlign = 'center';
+      g.fillText('BUKTI: MAGNET +4 ONS', w*0.5, h*0.06 + 27);
+      // Giant brushed steel scale pan bottom
+      g.fillStyle = '#CBD5E1'; g.strokeStyle = INK; g.lineWidth = 6;
+      g.fillRect(w*0.10, h*0.29, w*0.80, 42); g.strokeRect(w*0.10, h*0.29, w*0.80, 42);
+      // Hidden thick black neodymium magnet stuck underneath!
+      g.fillStyle = '#181A1F'; g.beginPath(); g.roundRect(w*0.33, h*0.365, w*0.34, 46, 8); g.fill(); g.stroke();
+      g.fillStyle = '#FF5A52'; g.font = '900 15px sans-serif'; g.fillText('MAGNET 400g', w*0.5, h*0.365 + 29);
+      // Metallic key snapped right onto it!
+      g.fillStyle = '#DCE3EB';
+      g.fillRect(w*0.48, h*0.45, 22, 108); g.strokeRect(w*0.48, h*0.45, 22, 108);
+      g.beginPath(); g.arc(w*0.502, h*0.64, 30, 0, Math.PI*2); g.fill(); g.stroke();
+      // Snap shock rings!
+      g.strokeStyle = '#FFE14D'; g.lineWidth = 4; g.setLineDash([8,6]);
+      g.beginPath(); g.arc(w*0.5, h*0.45, 58, 0, Math.PI*2); g.stroke(); g.setLineDash([]);
+      drawCaption(g, w, h, 'MAGNET +4 ONS!', true);
+    }
+  },
+  {
+    id: 5, tm: '6.8–8.4 s', cam: 'WHIP PAN → DRIFT', lay: 'A + B + D + E + F',
+    vo: '"Lapak langsung hening, Bang Hendra beku keringat dingin."',
+    sfx: 'SFX: low sting + 3D sweatdrop plink',
+    draw(g, w, h) {
+      drawLapakBg(g, w, h, false);
+      drawPlump(g, CAST.slamet, w*0.18, h*0.76, 0.45, { expr: 'shock' });
+      drawPlump(g, CAST.arif, w*0.82, h*0.76, 0.45, { expr: 'angry', lh: [-110, -220] });
+      drawPlump(g, CAST.hendra, w*0.50, h*0.78, 0.56, { expr: 'nervous', sweat: true });
+      drawTable(g, w, h, 0.70);
+      drawCaption(g, w, h, 'beku total.');
+    }
+  },
+  {
+    id: 6, tm: '8.4–10.0 s', cam: 'PULL-BACK WIDE SPECTACLE', lay: 'A + B + D + F + G',
+    vo: '"Tepat di bawah papan: ‘Timbangan Jujur Sejak 1998’."',
+    sfx: 'SFX: warm ironic chime + end cut @ +0.3s',
+    draw(g, w, h) {
+      drawLapakBg(g, w, h, true);
+      drawPlump(g, CAST.hendra, w*0.16, h*0.75, 0.40, { expr: 'nervous', sweat: true });
+      drawPlump(g, CAST.ningsih, w*0.44, h*0.76, 0.48, { expr: 'beam' });
+      drawPlump(g, CAST.arif, w*0.72, h*0.75, 0.43, { expr: 'smirk' });
+      drawPlump(g, CAST.slamet, w*0.90, h*0.75, 0.40, { expr: 'grin' });
+      drawTable(g, w, h, 0.69);
+      drawScale(g, w*0.58, h*0.67, 1.05, '2.0 KG', true);
+      drawDurian(g, w*0.49, h*0.58, 18);
+      drawCaption(g, w, h, 'JUJUR SEJAK 1998!', true);
+    }
+  },
+];
+
+const grid = document.getElementById('grid');
+SHOTS.forEach((s) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <canvas width="480" height="544"></canvas>
+    <div class="info">
+      <div class="top"><span class="tm">SHOT ${s.id} · ${s.tm}</span><span class="cam">${s.cam}</span></div>
+      <div class="lay">Motion Layers: ${s.lay}</div>
+      <div class="vo">${s.vo}</div>
+      <div class="sfx">${s.sfx}</div>
+    </div>
+  `;
+  grid.appendChild(card);
+  const cv = card.querySelector('canvas');
+  s.draw(cv.getContext('2d'), cv.width, cv.height);
+});
+</script>
+</body>
+</html>
